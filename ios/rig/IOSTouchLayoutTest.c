@@ -121,36 +121,153 @@ static void TestText(void)
 	static const char* const names[5] = { "FIRE", "JUMP", "", "NEXTWPN", "SAVE" };
 	float dx[5] = { 12.34f, 0.0f, 5.0f, -100.0f, 0.0f }, dy[5] = { -30.0f, 0.0f, 5.0f, 0.04f, 0.0f };
 	char text[256];
-	int len = IOSTouchLayout_Format(names, 5, dx, dy, text, sizeof(text));
+	int len = IOSTouchLayout_Format(names, 5, dx, dy, NULL, 1.0f, text, sizeof(text));
 	CHECK(len > 0 && strcmp(text, "FIRE:12.3,-30.0;NEXTWPN:-100.0,0.0") == 0, "formatted: \"%s\"", text);
 
 	float px[5], py[5];
-	IOSTouchLayout_Parse(text, names, 5, px, py);
+	IOSTouchLayout_Parse(text, names, 5, px, py, NULL, NULL);
 	CHECK(fabsf(px[0] - 12.3f) < 0.001f && fabsf(py[0] + 30.0f) < 0.001f, "FIRE read back");
 	CHECK(px[1] == 0.0f && py[1] == 0.0f && px[2] == 0.0f && px[4] == 0.0f, "the others zero");
 	CHECK(fabsf(px[3] + 100.0f) < 0.001f && py[3] == 0.0f, "NEXTWPN read back");
 
 	// nothing moved: empty
 	float zx[5] = { 0 }, zy[5] = { 0 };
-	len = IOSTouchLayout_Format(names, 5, zx, zy, text, sizeof(text));
+	len = IOSTouchLayout_Format(names, 5, zx, zy, NULL, 1.0f, text, sizeof(text));
 	CHECK(len == 0 && text[0] == '\0', "nothing moved, no text");
 
 	// too small a buffer
 	char tiny[8];
-	CHECK(IOSTouchLayout_Format(names, 5, dx, dy, tiny, sizeof(tiny)) == -1 && tiny[0] == '\0', "too small: -1, empty");
+	CHECK(IOSTouchLayout_Format(names, 5, dx, dy, NULL, 1.0f, tiny, sizeof(tiny)) == -1 && tiny[0] == '\0', "too small: -1, empty");
 
 	// junk, unknown names, bad numbers, huge values
-	IOSTouchLayout_Parse("garbage;FOO:1,2;JUMP:3;SAVE:4,5x;FIRE:1e9,-7;NEXTWPN:nan,2;;:1,1", names, 5, px, py);
+	IOSTouchLayout_Parse("garbage;FOO:1,2;JUMP:3;SAVE:4,5x;FIRE:1e9,-7;NEXTWPN:nan,2;;:1,1", names, 5, px, py, NULL, NULL);
 	CHECK(px[1] == 0.0f && py[1] == 0.0f, "JUMP without a y skipped");
 	CHECK(px[4] == 0.0f && py[4] == 0.0f, "SAVE with junk after skipped");
 	CHECK(px[0] == IOSTOUCHLAYOUT_SEARCH && py[0] == -7.0f, "a huge offset cut (%.1f)", px[0]);
 	CHECK(px[3] == 0.0f && py[3] == 2.0f, "a NaN read as zero");
-	IOSTouchLayout_Parse(NULL, names, 5, px, py);
+	IOSTouchLayout_Parse(NULL, names, 5, px, py, NULL, NULL);
 	CHECK(px[0] == 0.0f && py[3] == 0.0f, "no text: all zero");
 
 	char key[64];
 	IOSTouchLayout_Key("iosTouchButtonOffsets", 852.4f, 392.6f, key, sizeof(key));
 	CHECK(strcmp(key, "iosTouchButtonOffsets_852x393") == 0, "key \"%s\"", key);
+}
+
+
+// sizes: the range, the slider's steps
+static void TestSizes(void)
+{
+	CHECK(IOSTouchLayout_ClampSize(0.5f) == IOSTOUCHLAYOUT_SIZE_MIN, "70%% at least");
+	CHECK(IOSTouchLayout_ClampSize(2.0f) == IOSTOUCHLAYOUT_SIZE_MAX, "150%% at most");
+	CHECK(IOSTouchLayout_ClampSize(NAN) == 1.0f && IOSTouchLayout_ClampSize(0.0f) == 1.0f, "NaN or none: 100%%");
+	CHECK(IOSTouchLayout_ClampSize(1.23f) == 1.23f, "a pinch's size kept as it is");
+	CHECK(fabsf(IOSTouchLayout_StepSize(1.12f) - 1.10f) < 0.001f, "the slider to 5%% steps (%.3f)", IOSTouchLayout_StepSize(1.12f));
+	CHECK(fabsf(IOSTouchLayout_StepSize(1.13f) - 1.15f) < 0.001f, "and up (%.3f)", IOSTouchLayout_StepSize(1.13f));
+	CHECK(IOSTouchLayout_StepSize(0.66f) == IOSTOUCHLAYOUT_SIZE_MIN && IOSTouchLayout_StepSize(9.0f) == IOSTOUCHLAYOUT_SIZE_MAX, "the slider's ends");
+}
+
+// a bigger button fits less: pushed in from an edge
+static void TestFitsBigger(void)
+{
+	iosTouchArea_t a = Phone();
+	float r = 42.0f;
+	iosTouchCircle_t fire = { 852.0f - 16.0f - r, 393.0f - 21.0f - 8.0f - r, r };
+	CHECK(IOSTouchLayout_Fits(&fire, &a), "FIRE at 100%% against the corner fits");
+	iosTouchCircle_t big = fire;
+	big.r = r * 1.5f;
+	CHECK(!IOSTouchLayout_Fits(&big, &a), "at 150%% in the same place it doesn't");
+	int moving[1] = { 1 }, fixed[1] = { 0 };
+	float dx = 0.0f, dy = 0.0f;
+	IOSTouchLayout_Settle(&big, moving, fixed, 1, &a, IOSTOUCHLAYOUT_GAP, &dx, &dy);
+	iosTouchCircle_t m = { big.x + dx, big.y + dy, big.r };
+	CHECK(IOSTouchLayout_Fits(&m, &a), "pushed in, it fits (%.1f, %.1f)", m.x, m.y);
+	// (up the 21 pt it grew; across that and into the safe area too, as it
+	// now reaches the Dynamic Island's band)
+	CHECK(fabsf(dy + 21.0f) < 2.5f && fabsf(dx + 21.0f + 43.0f) < 2.5f, "pushed in the least it takes (%.1f, %.1f)", dx, dy);
+
+	// smaller: the same place still fits
+	iosTouchCircle_t small = fire;
+	small.r = r * 0.7f;
+	CHECK(IOSTouchLayout_Fits(&small, &a), "at 70%% it fits where it was");
+}
+
+// laid out with sizes: nudged clear of each other, the least it takes
+static void TestResolve(void)
+{
+	iosTouchArea_t a = Phone();
+	// the top row's right end: SAVE, LOAD, MENU 50 apart, MENU fixed
+	float right = 852.0f - 59.0f - 8.0f;
+	iosTouchCircle_t c[3] = { { right - 22.0f - 100.0f, 30.0f, 22.0f * 1.5f },	// SAVE at 150%
+							  { right - 22.0f - 50.0f, 30.0f, 22.0f * 1.5f },	// LOAD at 150%
+							  { right - 22.0f, 30.0f, 22.0f } };				// MENU, as it is
+	int shown[3] = { 1, 1, 1 }, isFree[3] = { 1, 1, 0 }, order[3] = { 1, 0, 2 };
+	// (they're too high for 150%: the top margin pushes them down too)
+	int failed = IOSTouchLayout_Resolve(c, shown, isFree, NULL, order, 3, &a, IOSTOUCHLAYOUT_GAP);
+	CHECK(failed == 0, "room for all");
+	CHECK(c[2].x == right - 22.0f && c[2].y == 30.0f, "MENU not moved");
+	float d01 = hypotf(c[0].x - c[1].x, c[0].y - c[1].y), d12 = hypotf(c[1].x - c[2].x, c[1].y - c[2].y);
+	CHECK(d12 >= 33.0f + 22.0f + IOSTOUCHLAYOUT_GAP - 0.05f, "LOAD 4 pt from MENU (%.2f)", d12);
+	CHECK(d01 >= 33.0f + 33.0f + IOSTOUCHLAYOUT_GAP - 0.05f, "SAVE 4 pt from LOAD (%.2f)", d01);
+	CHECK(d12 <= 33.0f + 22.0f + IOSTOUCHLAYOUT_GAP + 2.5f, "LOAD only just moved off (%.2f)", d12);
+	for (int i = 0; i < 2; i++) CHECK(IOSTouchLayout_Fits(&c[i], &a), "button %d in the area (%.1f, %.1f)", i, c[i].x, c[i].y);
+	CHECK(c[1].y - c[1].r >= 8.0f - 0.05f, "kept under the top margin (%.1f)", c[1].y - c[1].r);
+
+	// not changed: left exactly as the layout had it, even close
+	iosTouchCircle_t d[2] = { { 300.0f, 200.0f, 22.0f }, { 340.0f, 200.0f, 22.0f } };
+	int dShown[2] = { 1, 1 }, dFree[2] = { 0, 0 }, dOrder[2] = { 0, 1 };
+	IOSTouchLayout_Resolve(d, dShown, dFree, NULL, dOrder, 2, &a, IOSTOUCHLAYOUT_GAP);
+	CHECK(d[0].x == 300.0f && d[1].x == 340.0f, "unchanged buttons stay put");
+
+	// hidden ones don't count
+	iosTouchCircle_t h[2] = { { 300.0f, 200.0f, 30.0f }, { 320.0f, 200.0f, 22.0f } };
+	int hShown[2] = { 1, 0 }, hFree[2] = { 1, 0 };
+	IOSTouchLayout_Resolve(h, hShown, hFree, NULL, dOrder, 2, &a, IOSTOUCHLAYOUT_GAP);
+	CHECK(h[0].x == 300.0f && h[0].y == 200.0f, "a hidden button is no obstacle");
+
+	// FIRE at 150% in the corner: pushed in, and its arc button with it
+	float r = 42.0f * 1.5f;
+	iosTouchCircle_t f[2] = { { 852.0f - 16.0f - 42.0f, 393.0f - 29.0f - 42.0f, r },
+							  { 852.0f - 16.0f - 42.0f - 115.0f, 393.0f - 29.0f - 42.0f, 30.0f } };
+	int fShown[2] = { 1, 1 }, fFree[2] = { 1, 1 }, fLeader[2] = { -1, 0 };
+	float gap0 = f[0].x - f[1].x;
+	IOSTouchLayout_Resolve(f, fShown, fFree, fLeader, dOrder, 2, &a, IOSTOUCHLAYOUT_GAP);
+	CHECK(IOSTouchLayout_Fits(&f[0], &a), "big FIRE in the area");
+	CHECK(fabsf((f[0].x - f[1].x) - gap0) < 0.01f, "its arc moved as far with it (%.1f)", f[0].x - f[1].x);
+}
+
+// build 49's text (no sizes) and the new one
+static void TestSizeText(void)
+{
+	static const char* const names[4] = { "FIRE", "JUMP", "SAVE", "CAMERA" };
+	float px[4], py[4], ps[4], all = 0.0f;
+	// as build 49 kept it
+	IOSTouchLayout_Parse("FIRE:12.3,-30.0;SAVE:-100.0,0.0", names, 4, px, py, ps, &all);
+	CHECK(fabsf(px[0] - 12.3f) < 0.001f && fabsf(px[2] + 100.0f) < 0.001f, "build 49's moves read");
+	CHECK(ps[0] == 1.0f && ps[1] == 1.0f && ps[2] == 1.0f && ps[3] == 1.0f && all == 1.0f, "as 100%%");
+
+	float dx[4] = { 12.3f, 0.0f, 0.0f, 0.0f }, dy[4] = { -30.0f, 0.0f, 0.0f, 0.0f };
+	float s[4] = { 1.0f, 1.25f, 1.0f, 0.7f };
+	char text[256];
+	int len = IOSTouchLayout_Format(names, 4, dx, dy, s, 1.15f, text, sizeof(text));
+	CHECK(len > 0 && strcmp(text, "FIRE:12.3,-30.0;JUMP:0.0,0.0,1.25;CAMERA:0.0,0.0,0.70;*:1.15") == 0, "formatted: \"%s\"", text);
+	IOSTouchLayout_Parse(text, names, 4, px, py, ps, &all);
+	CHECK(fabsf(ps[1] - 1.25f) < 0.001f && fabsf(ps[3] - 0.7f) < 0.001f && ps[0] == 1.0f && ps[2] == 1.0f, "sizes read back");
+	CHECK(fabsf(all - 1.15f) < 0.001f, "every button's size read back (%.3f)", all);
+	CHECK(fabsf(px[0] - 12.3f) < 0.001f && px[1] == 0.0f, "moves read back with them");
+	// only the slider moved
+	float z[4] = { 0 }, one[4] = { 1, 1, 1, 1 };
+	len = IOSTouchLayout_Format(names, 4, z, z, one, 0.8f, text, sizeof(text));
+	CHECK(strcmp(text, "*:0.80") == 0, "only the slider: \"%s\"", text);
+	// reset: everything at default, no text
+	len = IOSTouchLayout_Format(names, 4, z, z, one, 1.0f, text, sizeof(text));
+	CHECK(len == 0 && text[0] == '\0', "reset: no text");
+	// sizes out of range kept in it, bad ones skipped, NULL sizes allowed
+	IOSTouchLayout_Parse("FIRE:1,2,9;JUMP:3,4,0.1;SAVE:5,6,x;CAMERA:7,8,1.2,3;*:5", names, 4, px, py, ps, &all);
+	CHECK(ps[0] == IOSTOUCHLAYOUT_SIZE_MAX && ps[1] == IOSTOUCHLAYOUT_SIZE_MIN, "sizes kept in range");
+	CHECK(px[2] == 0.0f && ps[2] == 1.0f && px[3] == 0.0f && ps[3] == 1.0f, "bad sizes skip the entry");
+	CHECK(all == IOSTOUCHLAYOUT_SIZE_MAX, "the slider kept in range");
+	IOSTouchLayout_Parse("FIRE:1,2,1.3;*:1.2", names, 4, px, py, NULL, NULL);
+	CHECK(px[0] == 1.0f && py[0] == 2.0f, "read without sizes");
 }
 
 int main(void)
@@ -160,6 +277,10 @@ int main(void)
 	TestSettleArea();
 	TestSettleNoRoom();
 	TestText();
+	TestSizes();
+	TestFitsBigger();
+	TestResolve();
+	TestSizeText();
 	printf("%d checks, %d failed\n", checks, failures);
 	return failures ? 1 : 0;
 }

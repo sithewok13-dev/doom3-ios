@@ -109,9 +109,109 @@ static float IOSTouchLayout_Cut(float v)
 	return v;
 }
 
-void IOSTouchLayout_Parse(const char* text, const char* const* names, int n, float* dx, float* dy)
+float IOSTouchLayout_ClampSize(float s)
 {
-	for (int i = 0; i < n; i++) dx[i] = dy[i] = 0.0f;
+	if (!isfinite(s) || s <= 0.0f) return 1.0f;
+	if (s < IOSTOUCHLAYOUT_SIZE_MIN) return IOSTOUCHLAYOUT_SIZE_MIN;
+	if (s > IOSTOUCHLAYOUT_SIZE_MAX) return IOSTOUCHLAYOUT_SIZE_MAX;
+	return s;
+}
+
+float IOSTouchLayout_StepSize(float s)
+{
+	s = IOSTouchLayout_ClampSize(s);
+	return IOSTouchLayout_ClampSize(roundf(s / IOSTOUCHLAYOUT_SIZE_STEP) * IOSTOUCHLAYOUT_SIZE_STEP);
+}
+
+int IOSTouchLayout_Resolve(iosTouchCircle_t* c, const int* shown, const int* free, const int* leader,
+						   const int* order, int n, const iosTouchArea_t* a, float gap)
+{
+	int failed = 0;
+	// placed[i]: where it is now counts (fixed, or laid out already)
+	int placed[64], moving[64], fixed[64];
+	float nudgeX[64], nudgeY[64];
+	if (n > 64) n = 64;
+	for (int i = 0; i < n; i++) {
+		placed[i] = shown[i] && !free[i];
+		nudgeX[i] = nudgeY[i] = 0.0f;
+	}
+	for (int k = 0; k < n; k++) {
+		int i = order[k];
+		if (i < 0 || i >= n || !shown[i] || !free[i]) continue;
+		float dx = 0.0f, dy = 0.0f;
+		int l = leader ? leader[i] : -1;
+		if (l >= 0 && l < n && l != i) {
+			dx = nudgeX[l];
+			dy = nudgeY[l];
+		}
+		for (int j = 0; j < n; j++) {
+			moving[j] = j == i;
+			fixed[j] = j != i && placed[j];
+		}
+		float tx = dx, ty = dy;
+		iosTouchCircle_t m = { c[i].x + dx, c[i].y + dy, c[i].r };
+		int clear = IOSTouchLayout_Fits(&m, a);
+		for (int j = 0; clear && j < n; j++) {
+			if (!fixed[j]) continue;
+			float ex = m.x - c[j].x, ey = m.y - c[j].y, need = m.r + c[j].r + gap;
+			if (ex * ex + ey * ey < need * need - 0.01f) clear = 0;
+		}
+		if (!clear && !IOSTouchLayout_Settle(c, moving, fixed, n, a, gap, &tx, &ty)) failed++;
+		c[i].x += tx;
+		c[i].y += ty;
+		nudgeX[i] = tx;
+		nudgeY[i] = ty;
+		placed[i] = 1;
+	}
+	return failed;
+}
+
+// one entry, "NAME:dx,dy" or "NAME:dx,dy,size" or "*:size"
+static void IOSTouchLayout_Entry(char* entry, const char* const* names, int n, float* dx, float* dy,
+								 float* size, float* all)
+{
+	char* colon = strchr(entry, ':');
+	if (!colon) return;
+	*colon = '\0';
+	char* rest = colon + 1;
+	if (strcmp(entry, "*") == 0) {
+		char* e;
+		float s = strtof(rest, &e);
+		if (e != rest && *e == '\0' && all) *all = IOSTouchLayout_StepSize(s);
+		return;
+	}
+	char* e1;
+	float x = strtof(rest, &e1);
+	if (e1 == rest || *e1 != ',') return;
+	char* e2;
+	float y = strtof(e1 + 1, &e2);
+	if (e2 == e1 + 1) return;
+	float s = 1.0f;
+	if (*e2 == ',') {
+		char* e3;
+		s = strtof(e2 + 1, &e3);
+		if (e3 == e2 + 1 || *e3 != '\0') return;
+	} else if (*e2 != '\0') {
+		return;
+	}
+	for (int i = 0; i < n; i++) {
+		if (names[i] && names[i][0] && strcmp(names[i], entry) == 0) {
+			dx[i] = IOSTouchLayout_Cut(x);
+			dy[i] = IOSTouchLayout_Cut(y);
+			if (size) size[i] = IOSTouchLayout_ClampSize(s);
+			break;
+		}
+	}
+}
+
+void IOSTouchLayout_Parse(const char* text, const char* const* names, int n, float* dx, float* dy,
+						  float* size, float* all)
+{
+	for (int i = 0; i < n; i++) {
+		dx[i] = dy[i] = 0.0f;
+		if (size) size[i] = 1.0f;
+	}
+	if (all) *all = 1.0f;
 	if (!text) return;
 	const char* p = text;
 	while (*p) {
@@ -121,45 +221,41 @@ void IOSTouchLayout_Parse(const char* text, const char* const* names, int n, flo
 		if (len < sizeof(entry)) {
 			memcpy(entry, p, len);
 			entry[len] = '\0';
-			char* colon = strchr(entry, ':');
-			if (colon) {
-				*colon = '\0';
-				char* rest = colon + 1;
-				char* e1;
-				float x = strtof(rest, &e1);
-				if (e1 != rest && *e1 == ',') {
-					char* e2;
-					float y = strtof(e1 + 1, &e2);
-					if (e2 != e1 + 1 && *e2 == '\0') {
-						for (int i = 0; i < n; i++) {
-							if (names[i] && names[i][0] && strcmp(names[i], entry) == 0) {
-								dx[i] = IOSTouchLayout_Cut(x);
-								dy[i] = IOSTouchLayout_Cut(y);
-								break;
-							}
-						}
-					}
-				}
-			}
+			IOSTouchLayout_Entry(entry, names, n, dx, dy, size, all);
 		}
 		if (!end) break;
 		p = end + 1;
 	}
 }
 
-int IOSTouchLayout_Format(const char* const* names, int n, const float* dx, const float* dy, char* out, int size)
+int IOSTouchLayout_Format(const char* const* names, int n, const float* dx, const float* dy,
+						  const float* size, float all, char* out, int outSize)
 {
-	if (size <= 0) return -1;
+	if (outSize <= 0) return -1;
 	out[0] = '\0';
 	int len = 0;
-	for (int i = 0; i < n; i++) {
-		if (!names[i] || !names[i][0]) continue;
-		// to a tenth of a point; nothing for one not moved
-		float x = roundf(IOSTouchLayout_Cut(dx[i]) * 10.0f) / 10.0f;
-		float y = roundf(IOSTouchLayout_Cut(dy[i]) * 10.0f) / 10.0f;
-		if (x == 0.0f && y == 0.0f) continue;
-		int k = snprintf(out + len, (size_t)(size - len), "%s%s:%.1f,%.1f", len ? ";" : "", names[i], x + 0.0f, y + 0.0f);
-		if (k < 0 || k >= size - len) {
+	for (int i = 0; i <= n; i++) {
+		int k;
+		if (i == n) {
+			// every button's size, last
+			float s = roundf(IOSTouchLayout_StepSize(all) * 100.0f) / 100.0f;
+			if (s == 1.0f) break;
+			k = snprintf(out + len, (size_t)(outSize - len), "%s*:%.2f", len ? ";" : "", s);
+		} else {
+			if (!names[i] || !names[i][0]) continue;
+			// to a tenth of a point and a hundredth of the size; nothing for
+			// one not moved or sized
+			float x = roundf(IOSTouchLayout_Cut(dx[i]) * 10.0f) / 10.0f;
+			float y = roundf(IOSTouchLayout_Cut(dy[i]) * 10.0f) / 10.0f;
+			float s = size ? roundf(IOSTouchLayout_ClampSize(size[i]) * 100.0f) / 100.0f : 1.0f;
+			if (x == 0.0f && y == 0.0f && s == 1.0f) continue;
+			if (s == 1.0f) {
+				k = snprintf(out + len, (size_t)(outSize - len), "%s%s:%.1f,%.1f", len ? ";" : "", names[i], x + 0.0f, y + 0.0f);
+			} else {
+				k = snprintf(out + len, (size_t)(outSize - len), "%s%s:%.1f,%.1f,%.2f", len ? ";" : "", names[i], x + 0.0f, y + 0.0f, s);
+			}
+		}
+		if (k < 0 || k >= outSize - len) {
 			out[len] = '\0';
 			return -1;
 		}

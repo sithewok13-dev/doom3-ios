@@ -56,12 +56,41 @@ int		IOSTouchLayout_Fits( const iosTouchCircle_t *c, const iosTouchArea_t *a );
 int		IOSTouchLayout_Settle( const iosTouchCircle_t *c, const int *moving, const int *fixed, int n,
 							   const iosTouchArea_t *a, float gap, float *dx, float *dy );
 
-// The offsets as text: "NAME:dx,dy;NAME:dx,dy" (only buttons moved; to a
-// tenth of a point). Parse sets each named one, zero for the rest; unknown
-// names and bad entries are skipped, offsets past the search limit cut.
-// Format returns the text's length (0 none moved; -1 out too small).
-void	IOSTouchLayout_Parse( const char *text, const char * const *names, int n, float *dx, float *dy );
-int		IOSTouchLayout_Format( const char * const *names, int n, const float *dx, const float *dy, char *out, int size );
+// Sizes: each button's own (a pinch) and every button's together (the SIZE
+// slider), both from IOSTOUCHLAYOUT_SIZE_MIN to _MAX of its normal size; a
+// button is drawn at its own times every button's. The slider goes in
+// IOSTOUCHLAYOUT_SIZE_STEP steps.
+#define IOSTOUCHLAYOUT_SIZE_MIN 0.7f
+#define IOSTOUCHLAYOUT_SIZE_MAX 1.5f
+#define IOSTOUCHLAYOUT_SIZE_STEP 0.05f
+
+// a size kept in range (NaN, none: 1)
+float	IOSTouchLayout_ClampSize( float s );
+// the slider's: in range, to the nearest step
+float	IOSTouchLayout_StepSize( float s );
+
+// Lays out the buttons shown (shown[i]) whose place or size was changed
+// (free[i]; the others stay exactly where c[] has them, as the normal
+// layout put them): one by one in order[] (n of them, every index once),
+// each kept in the area and at least gap from those shown that are fixed
+// or already laid out, moved the least it takes (IOSTouchLayout_Settle).
+// A button whose leader[i] is another (>= 0, laid out before it: FIRE for
+// its arc) first moves as far as its leader was moved. c[] is changed to
+// where they go. Returns how many couldn't be kept clear (only in the area).
+int		IOSTouchLayout_Resolve( iosTouchCircle_t *c, const int *shown, const int *free, const int *leader,
+								const int *order, int n, const iosTouchArea_t *a, float gap );
+
+// The moves and sizes as text: "NAME:dx,dy;NAME:dx,dy,size;*:size" (only
+// buttons moved or sized, to a tenth of a point and a hundredth of the
+// size; "*" every button's size, when not 1). Build 49's text, without
+// sizes, reads as size 1. Parse sets each named one, zero (size 1) for the
+// rest; unknown names and bad entries are skipped, offsets past the search
+// limit cut, sizes kept in range. size and all may be NULL (not read or
+// written). Format returns the text's length (0 none moved; -1 out too small).
+void	IOSTouchLayout_Parse( const char *text, const char * const *names, int n, float *dx, float *dy,
+							  float *size, float *all );
+int		IOSTouchLayout_Format( const char * const *names, int n, const float *dx, const float *dy,
+							   const float *size, float all, char *out, int outSize );
 
 // the NSUserDefaults key for a screen of w x h points, rounded
 // ("iosTouchButtonOffsets" -> "iosTouchButtonOffsets_874x402")

@@ -106,6 +106,7 @@ Exact positions shift a little to fit your screen, keeping clear of the notch or
   - **FPS:** a small frame-rate counter at the bottom of the screen, on or off.
   - **CHEAT:** shows the CHEAT button and turns cheat mode on; tap again to hide it and turn cheat mode off. Hold it to choose the laugh you hear as cheat mode goes on (below).
   - **LEVEL:** only while cheat mode is on (below).
+  - **MOVE BUTTONS:** the game holds still and you can drag any button (but MENU) somewhere else; FIRE brings JUMP, CROUCH, RELOAD and LIGHT with it. Pinch a button (one finger on it, a second beside it) to make it 70% to 150% of its size, or use the **SIZE** slider to make every button bigger or smaller together; double tap a button to put just that one back. **RESET** puts every button back where it started at its normal size, **DONE** keeps your layout (remembered for this screen size). Buttons always stay clear of the screen's corners, the Dynamic Island and the home bar, and of each other.
   - **Keyboard:** opens DOOM 3's console with a keyboard, for typing its commands.
   - Under the tray, in small dim text, the build you have (for example *build 41 · Nov 17*): handy when you report a bug.
 
