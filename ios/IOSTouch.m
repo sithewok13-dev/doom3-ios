@@ -931,6 +931,8 @@ static NSString* iosTouch_VersionText(void)
 	UISlider*			moveSizeSlider;
 	UILabel*			moveSizeLabel;
 	CGFloat				aDrawnSize[NUM_BUTTONS];
+	CGFloat				aFitSize[NUM_BUTTONS];		// the label fitted for this size and text
+	NSString*			aFitText[NUM_BUTTONS];
 	int					bCheatWasShown;
 	UISelectionFeedbackGenerator* tick;
 	UIImpactFeedbackGenerator* thump;
@@ -1310,6 +1312,33 @@ static NSString* iosTouch_VersionText(void)
 
 // ------------------------------------------------ layout
 
+// a button's text at its size: every word whole on its own line
+- (void)fitLabel:(int)i
+{
+	UILabel* l = aButtonViews[i];
+	CGFloat r = iosTouch_aButtons[i].radius;
+	CGFloat k = iosTouch_SizeOf(i);
+	if (i != BTN_CAMERA && i != BTN_CHEAT && l.text.length > 0
+		&& (aFitSize[i] != k || ![aFitText[i] isEqualToString:l.text])) {
+		aFitSize[i] = k;
+		aFitText[i] = [l.text copy];
+		// smaller, the text grows inside (up to 1.3x) so it stays readable:
+		// at 70% it is 91% of its normal size, from 77% on all of it
+		CGFloat f = iosTouch_LabelFont(r) * (k < 1.0 ? fmin(1.0 / k, 1.3) : 1.0);
+		// then, if a word is too wide for the round, the font shrinks until
+		// every word fits on its line whole (never "RELOA / D")
+		CGFloat room = 2.0 * r * 0.82;
+		CGFloat widest = 0.0;
+		UIFont* font = [UIFont systemFontOfSize:f weight:UIFontWeightBold];
+		NSCharacterSet* gaps = [NSCharacterSet whitespaceAndNewlineCharacterSet];
+		for (NSString* w in [l.text componentsSeparatedByCharactersInSet:gaps])
+			widest = fmax(widest, [w sizeWithAttributes:@{ NSFontAttributeName: font }].width);
+		if (widest > room) f = floor(f * room / widest * 10.0) / 10.0;
+		l.font = [UIFont systemFontOfSize:f weight:UIFontWeightBold];
+		l.lineBreakMode = NSLineBreakByWordWrapping;
+	}
+}
+
 - (void)place:(int)i at:(CGPoint)c
 {
 	aCentres[i] = c;
@@ -1321,13 +1350,8 @@ static NSString* iosTouch_VersionText(void)
 	if (k != aDrawnSize[i]) {
 		aDrawnSize[i] = k;
 		l.transform = k == 1.0 ? CGAffineTransformIdentity : CGAffineTransformMakeScale(k, k);
-		if (i != BTN_CAMERA && i != BTN_CHEAT) {
-			// smaller, the text grows inside (up to 1.3x) so it stays readable:
-			// at 70% it is 91% of its normal size, from 77% on all of it
-			CGFloat f = iosTouch_LabelFont(r) * (k < 1.0 ? fmin(1.0 / k, 1.3) : 1.0);
-			l.font = [UIFont systemFontOfSize:f weight:UIFontWeightBold];
-		}
 	}
+	[self fitLabel:i];
 	l.bounds = CGRectMake(0, 0, 2 * r, 2 * r);
 	l.center = c;
 }
@@ -1474,6 +1498,8 @@ static int iosTouch_TrayHas(int b)
 	aButtonViews[BTN_TRAY_OPACITY].backgroundColor = iosTouch_bOpacityOpen ? IOSTOUCH_BLUE(0.55) : [UIColor colorWithWhite:0.0 alpha:0.28];
 	aButtonViews[BTN_OPT_MODE].text = iosTouch_gyroLastMode == IOSTOUCH_GYRO_ALWAYS ? @"MODE\nALWAYS" : @"MODE\nTOUCH";
 	aButtonViews[BTN_OPT_SENS].text = [NSString stringWithFormat:@"SENS\n%.1fx", iosTouch_aGyroSens[iosTouch_gyroSens]];
+
+	for (int i = 0; i < NUM_BUTTONS; i++) [self fitLabel:i];
 }
 
 - (void)setTrayOpen:(int)bOpen
