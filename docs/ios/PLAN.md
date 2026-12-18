@@ -122,7 +122,7 @@ Reused from JK's `iosTouch.m` (the C-core-plus-thin-UIKit split, in the shape Sa
 | Top row | Radius 22 |
 | Look of buttons | 0.65 alpha idle, full when touched. 6 pt touch slop. 8 pt minimum margin past the safe area (notch, Dynamic Island, home bar) |
 | SAVE / LOAD | Tap = DOOM 3's own Save Game / Load Game page (in a network game, a short note that it isn't available). 0.3 s hold with a ring = quick save / quick load. Sliding off cancels. SAVE wins a tie |
-| OPACITY (tray) | Tap = a slider under the tray (5% steps) for every control but the tray, never under 20%. Hold 0.45 s = back to 100%. Remembered |
+| BUTTONS (tray) | Tap = a panel under the tray: OPACITY (a slider, 5% steps, every control but the tray, never under 20%; remembered) and MOVE & SIZE (opens the move/size editor). Hold 0.45 s = 100% and every button in its normal place and size |
 | FIRE cluster | As far right as it goes: FIRE's edge 16 pt from the screen's edge, but no button level with the Dynamic Island (the middle band, ±70 pt) inside the safe area |
 | Wheel (NEXT WPN) | Tap = next. A 10 pt slide opens it at once. A 0.3 s hold opens it to tap. Bottom gap cancels. Hysteresis and leash. A haptic tick per slice. Game holds still while open. Ammo count under each weapon; not owned = faint, out of ammo = grey |
 | Gyro | CoreMotion at 100 Hz, measured about gravity. OFF (default) / TOUCH / ALWAYS. SENS 1.0/1.5/2.0/3.0, default 1.5. 1.0 = the view turns as far as the phone. JK's smoothing and dead band. Off while a wheel, tray or menu is open |

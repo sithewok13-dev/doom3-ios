@@ -50,7 +50,7 @@ Where everything is (on a phone, turn it sideways to see the whole picture):
 ```
  NEXT  PDA       CAMERA   CHEAT   SAVE  LOAD  MENU
  WPN
-   [GYRO] [RUN] [LOOK] [OPACITY] [FPS] [CHEAT] [LEVEL] [kbd]
+   [GYRO] [RUN] [LOOK] [BUTTONS] [FPS] [CHEAT] [LEVEL] [kbd]
                    (MENU's tray, while it's open)
 
                                         LIGHT
@@ -102,11 +102,11 @@ Exact positions shift a little to fit your screen, keeping clear of the notch or
   - **GYRO:** tap to switch tilt aiming off, or back on in the mode you used last. Hold it to open a second row with **MODE** (TOUCH or ALWAYS) and **SENS** (below).
   - **RUN:** Always Run on (lit blue) or off.
   - **LOOK:** the look speed (above).
-  - **OPACITY:** tap for a slider under the tray that makes every control (but the tray) more see-through, down to 20%; hold it to go back to full. Remembered.
+  - **BUTTONS:** tap for a small panel under the tray with two rows. **OPACITY** is a slider that makes every control (but the tray) more see-through, down to 20% (remembered). **MOVE & SIZE** closes the tray and lets you move and resize the buttons (below). Touch anywhere else to close the panel. Hold BUTTONS for 0.45 s to put everything back: 100% opacity and every button in its normal place and size.
+    - **MOVE & SIZE** (in BUTTONS' panel): the game holds still and you can drag any button, MENU too, somewhere else; each button moves on its own. Tap a button to pick it (a gold ring) and the **SIZE** slider makes just that one 70% to 150% of its size; tap empty screen or **ALL** and the slider sets every button to the same size. Double tap a button to put just that one back. Hold **RESET** for half a second to put every button back where it started at its normal size; **DONE** keeps your layout (remembered for this screen size). Buttons always stay clear of the screen's corners, the Dynamic Island and the home bar, and of each other.
   - **FPS:** a small frame-rate counter at the bottom of the screen, on or off.
   - **CHEAT:** shows the CHEAT button and turns cheat mode on; tap again to hide it and turn cheat mode off. Hold it to choose the laugh you hear as cheat mode goes on (below).
   - **LEVEL:** only while cheat mode is on (below).
-  - **MOVE BUTTONS:** the game holds still and you can drag any button, MENU too, somewhere else; each button moves on its own. Tap a button to pick it (a gold ring) and the **SIZE** slider makes just that one 70% to 150% of its size; tap empty screen or **ALL** and the slider sets every button to the same size. Double tap a button to put just that one back. Hold **RESET** for half a second to put every button back where it started at its normal size; **DONE** keeps your layout (remembered for this screen size). Buttons always stay clear of the screen's corners, the Dynamic Island and the home bar, and of each other.
   - **Keyboard:** opens DOOM 3's console with a keyboard, for typing its commands.
   - Under the tray, in small dim text, the build you have (for example *build 41 · Nov 17*): handy when you report a bug.
 
