@@ -862,6 +862,15 @@ static NSString* iosTouch_VersionText(void)
 	return @"build dev";
 }
 
+// ICON, a third row of BUTTONS' panel when the app has icons to pick (its
+// Info.plist's SWIconChoices, two or more names, the first the app's own
+// icon: ios/icon_choices.sh, the PNGs in ios/icons/; none, as now: no row):
+// a small picture of each (IconChoice-<name>.png), the one in use ringed
+// gold; a tap makes it the home screen's icon (iOS says so in its own
+// notice); ICON's name tapped = the first, the default. BUTTONS held leaves
+// the icon alone. (The owner's standard for every port.)
+static NSArray<NSString*>* iosTouch_aIconChoices;
+
 @interface IOSTouchOverlay : UIView <UITableViewDataSource, UITableViewDelegate>
 @end
 
@@ -899,6 +908,7 @@ static NSString* iosTouch_VersionText(void)
 	UISlider*			opacitySlider;
 	UILabel*			opacityValue;
 	UIButton*			moveSizeButton;
+	NSMutableArray<UIButton*>*	iconThumbs;
 	CAShapeLayer*		runTrayChevrons;	// the tray's RUN: the run marker's double chevron
 	UIView*				flash;			// the camera's flash
 	UILabel*			toast;			// "Saved to Photos"
@@ -1519,6 +1529,7 @@ static int iosTouch_TrayHas(int b)
 	opacityPanel.hidden = !bOpen || !iosTouch_bOpacityOpen;
 	if (!opacityPanel.hidden) {
 		opacitySlider.value = (float)iosTouch_opacity;
+		[self refreshIconThumbs];
 		[self bringSubviewToFront:opacityPanel];
 	}
 	for (int i = BTN_FIRST_TRAY; i < NUM_BUTTONS; i++) {
@@ -2176,6 +2187,49 @@ static int iosTouch_OnRunMarker(CGPoint off, int bRunning)
 	[self startMoving];
 }
 
+// ICON: the one in use (iOS's alternate icon; none = the first) ringed
+// gold, the others a thin white edge
+- (void)refreshIconThumbs
+{
+	NSString* cur = UIApplication.sharedApplication.alternateIconName;
+	for (UIButton* b in iconThumbs) {
+		NSString* name = iosTouch_aIconChoices[(NSUInteger)b.tag];
+		const int bOn = cur ? [cur isEqualToString:name] : b.tag == 0;
+		b.layer.borderWidth = bOn ? 2.5 : 1.0;
+		b.layer.borderColor = bOn ? [UIColor colorWithRed:1.0 green:0.75 blue:0.24 alpha:1.0].CGColor
+		                          : [UIColor colorWithWhite:1.0 alpha:0.45].CGColor;
+	}
+}
+
+// ICON's picture tapped: that icon on the home screen (the first: the
+// app's own), a light haptic; iOS shows its notice. Nothing if it's the one
+// in use.
+- (void)iconChoiceTapped:(UIButton*)b
+{
+	if (!iosTouch_aIconChoices || b.tag < 0 || (NSUInteger)b.tag >= iosTouch_aIconChoices.count) return;
+	UIApplication* app = UIApplication.sharedApplication;
+	NSString* want = b.tag == 0 ? nil : iosTouch_aIconChoices[(NSUInteger)b.tag];
+	NSString* cur = app.alternateIconName;
+	if ((!want && !cur) || (want && cur && [want isEqualToString:cur])) return;
+	[[[UISelectionFeedbackGenerator alloc] init] selectionChanged];
+	__weak IOSTouchOverlay* weakSelf = self;
+	[app setAlternateIconName:want completionHandler:^(NSError* error) {
+		dispatch_async(dispatch_get_main_queue(), ^{
+			if (error) {
+				NSLog(@"IOSTouch: icon %@ not set: %@", want ? want : @"(the app's)", error);
+				[weakSelf showToast:@"The icon couldn't be changed"];
+			}
+			[weakSelf refreshIconThumbs];
+		});
+	}];
+}
+
+// ICON's name tapped: back to the default icon (the first)
+- (void)iconNameTapped
+{
+	if (iconThumbs.count) [self iconChoiceTapped:iconThumbs[0]];
+}
+
 // BUTTONS held: full strength and every button where the layout puts it,
 // at its normal size (MOVE BUTTONS' RESET, on this screen size), the panel
 // closed
@@ -2195,7 +2249,13 @@ static int iosTouch_OnRunMarker(CGPoint off, int bRunning)
 - (void)makeOpacityPanel
 {
 	const CGFloat w = 300.0, row = 40.0, pad = 4.0;
-	opacityPanel = [[UIView alloc] initWithFrame:CGRectMake(0, 0, w, 2 * row + 2 * pad)];
+	{
+		// (ICON's choices: two or more, and iOS able to change the icon)
+		NSArray* a = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"SWIconChoices"];
+		if ([a isKindOfClass:[NSArray class]] && a.count >= 2 && UIApplication.sharedApplication.supportsAlternateIcons)
+			iosTouch_aIconChoices = a;
+	}
+	opacityPanel = [[UIView alloc] initWithFrame:CGRectMake(0, 0, w, (iosTouch_aIconChoices ? 3 : 2) * row + 2 * pad)];
 	opacityPanel.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.55];
 	opacityPanel.layer.cornerRadius = 16.0;
 	opacityPanel.layer.borderWidth = 1.0;
@@ -2222,6 +2282,39 @@ static int iosTouch_OnRunMarker(CGPoint off, int bRunning)
 	moveSizeButton.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.45].CGColor;
 	[moveSizeButton addTarget:self action:@selector(moveSizeTapped) forControlEvents:UIControlEventTouchUpInside];
 	[opacityPanel addSubview:moveSizeButton];
+	if (iosTouch_aIconChoices) {
+		// ICON: its name (a tap: the default icon), then the pictures
+		const CGFloat y = pad + 2 * row;
+		UIButton* iconName = [UIButton buttonWithType:UIButtonTypeCustom];
+		iconName.frame = CGRectMake(12, y, 70, row);
+		[iconName setTitle:@"ICON" forState:UIControlStateNormal];
+		iconName.titleLabel.font = [UIFont boldSystemFontOfSize:12.0];
+		iconName.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+		[iconName setTitleColor:[UIColor colorWithWhite:1.0 alpha:0.85] forState:UIControlStateNormal];
+		[iconName addTarget:self action:@selector(iconNameTapped) forControlEvents:UIControlEventTouchUpInside];
+		[opacityPanel addSubview:iconName];
+		const NSUInteger n = iosTouch_aIconChoices.count;
+		const CGFloat x0 = 86, avail = w - x0 - 12, gap = 6.0;
+		const CGFloat t = floor(MIN(34.0, (avail - gap * (n - 1)) / n));
+		const CGFloat step = MIN(t + 2 * gap, (avail - t) / (n - 1));
+		iconThumbs = [NSMutableArray array];
+		for (NSUInteger i = 0; i < n; i++) {
+			UIButton* b = [UIButton buttonWithType:UIButtonTypeCustom];
+			b.frame = CGRectMake(round(x0 + i * step), round(y + (row - t) * 0.5), t, t);
+			NSString* path = [[NSBundle mainBundle] pathForResource:[@"IconChoice-" stringByAppendingString:iosTouch_aIconChoices[i]] ofType:@"png"];
+			UIImage* img = path ? [UIImage imageWithContentsOfFile:path] : nil;
+			if (img) [b setImage:img forState:UIControlStateNormal];
+			else b.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.2];
+			b.imageView.contentMode = UIViewContentModeScaleAspectFill;
+			b.layer.cornerRadius = t * 0.225;
+			b.layer.masksToBounds = YES;
+			b.tag = (NSInteger)i;
+			[b addTarget:self action:@selector(iconChoiceTapped:) forControlEvents:UIControlEventTouchUpInside];
+			[opacityPanel addSubview:b];
+			[iconThumbs addObject:b];
+		}
+		[self refreshIconThumbs];
+	}
 	opacitySlider = [[UISlider alloc] initWithFrame:CGRectMake(86, pad + 5, w - 86 - 12 - 44 - 8, 30)];
 	opacitySlider.minimumValue = IOSTOUCH_OPACITY_MIN;
 	opacitySlider.maximumValue = 1.0;

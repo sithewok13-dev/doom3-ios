@@ -77,16 +77,13 @@ if(LIBRECOOP_DIR AND EXISTS "${LIBRECOOP_DIR}/librecoop")
 endif()
 
 # Icons and the launch screen colour: compile the asset catalog into the
-# bundle, as Xcode would, and add the icon keys actool reports to Info.plist.
+# bundle, as Xcode would, and put the icon keys actool reports into
+# Info.plist (ios/icon_choices.sh). Icons to pick in the game (BUTTONS >
+# ICON) are PNGs in ios/icons/, in the row's order (1-<name>.png...; the
+# first becomes the app's icon); with none there, the catalog's AppIcon is
+# the icon and there is no ICON row.
 add_custom_command(TARGET ${DHEWM3BINARY} POST_BUILD
-	COMMAND xcrun actool "${IOS_APP_DIR}/Assets.xcassets"
-		--compile "${IOS_BUNDLE_DIR}"
-		--platform iphoneos
-		--minimum-deployment-target ${CMAKE_OSX_DEPLOYMENT_TARGET}
-		--target-device iphone --target-device ipad
-		--app-icon AppIcon
-		--output-partial-info-plist "${CMAKE_CURRENT_BINARY_DIR}/assets-Info.plist"
-		--output-format human-readable-text --notices --warnings
-	COMMAND /usr/libexec/PlistBuddy -c "Merge ${CMAKE_CURRENT_BINARY_DIR}/assets-Info.plist" "${IOS_BUNDLE_DIR}/Info.plist"
+	COMMAND sh "${IOS_APP_DIR}/icon_choices.sh" "${IOS_APP_DIR}/icons" "${IOS_BUNDLE_DIR}"
+		"${CMAKE_CURRENT_BINARY_DIR}/icons" ${CMAKE_OSX_DEPLOYMENT_TARGET} "${IOS_APP_DIR}/Assets.xcassets"
 	COMMENT "Compiling the asset catalog (icons) into the app"
 	VERBATIM)
