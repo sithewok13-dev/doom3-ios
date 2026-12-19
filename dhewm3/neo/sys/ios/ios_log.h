@@ -46,5 +46,10 @@ void	IOS_LogFrame( void );
 void	IOS_LogMemoryWarning( void );
 // the app to the background (1) or back (0)
 void	IOS_LogBackground( int background );
+// a line of text from the iOS side, as it is (C linkage: from Objective-C)
+#ifdef __cplusplus
+extern "C"
+#endif
+void	IOS_LogText( const char *text );
 
 #endif /* !__IOS_LOG_H__ */

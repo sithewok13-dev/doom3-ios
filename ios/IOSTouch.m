@@ -870,6 +870,11 @@ static NSString* iosTouch_VersionText(void)
 // notice); ICON's name tapped = the first, the default. BUTTONS held leaves
 // the icon alone. (The owner's standard for every port.)
 static NSArray<NSString*>* iosTouch_aIconChoices;
+void IOS_LogText(const char* text); // (dhewm3/neo/sys/ios/ios_log.cpp: a line in doom3-log.txt)
+static void IOSTouch_LogIcon(NSString* s)
+{
+	IOS_LogText([[@"icon: " stringByAppendingString:s] UTF8String]);
+}
 
 @interface IOSTouchOverlay : UIView <UITableViewDataSource, UITableViewDelegate>
 @end
@@ -2212,9 +2217,13 @@ static int iosTouch_OnRunMarker(CGPoint off, int bRunning)
 	NSString* cur = app.alternateIconName;
 	if ((!want && !cur) || (want && cur && [want isEqualToString:cur])) return;
 	[[[UISelectionFeedbackGenerator alloc] init] selectionChanged];
+	IOSTouch_LogIcon([NSString stringWithFormat:@"asked for %@ (in use %@)", want ?: @"(the app's)", cur ?: @"(the app's)"]);
 	__weak IOSTouchOverlay* weakSelf = self;
 	[app setAlternateIconName:want completionHandler:^(NSError* error) {
 		dispatch_async(dispatch_get_main_queue(), ^{
+			IOSTouch_LogIcon([NSString stringWithFormat:@"iOS answered %@; in use now %@",
+				error ? [NSString stringWithFormat:@"error %@ %ld: %@", error.domain, (long)error.code, error.localizedDescription] : @"OK",
+				UIApplication.sharedApplication.alternateIconName ?: @"(the app's)"]);
 			if (error) {
 				NSLog(@"IOSTouch: icon %@ not set: %@", want ? want : @"(the app's)", error);
 				[weakSelf showToast:@"The icon couldn't be changed"];
@@ -2254,6 +2263,10 @@ static int iosTouch_OnRunMarker(CGPoint off, int bRunning)
 		NSArray* a = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"SWIconChoices"];
 		if ([a isKindOfClass:[NSArray class]] && a.count >= 2 && UIApplication.sharedApplication.supportsAlternateIcons)
 			iosTouch_aIconChoices = a;
+		IOSTouch_LogIcon([NSString stringWithFormat:@"%lu to pick, alternate icons %@, in use %@",
+			(unsigned long)([a isKindOfClass:[NSArray class]] ? a.count : 0),
+			UIApplication.sharedApplication.supportsAlternateIcons ? @"supported" : @"not supported",
+			UIApplication.sharedApplication.alternateIconName ?: @"(the app's)"]);
 	}
 	opacityPanel = [[UIView alloc] initWithFrame:CGRectMake(0, 0, w, (iosTouch_aIconChoices ? 3 : 2) * row + 2 * pad)];
 	opacityPanel.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.55];

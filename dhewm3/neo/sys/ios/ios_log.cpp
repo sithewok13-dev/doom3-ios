@@ -136,6 +136,11 @@ void IOS_LogStart( const char *path, const char *app, const char *device, const 
 	IOS_LogLine( "start: %s%s", logStartLine, mem );
 }
 
+// a line from the iOS side (the overlay's ICON row: what iOS answered)
+extern "C" void IOS_LogText( const char *text ) {
+	IOS_LogLine( "%s", text );
+}
+
 void IOS_LogMemoryWarning( void ) {
 	char mem[96];
 	IOS_LogMemory( mem, sizeof( mem ) );

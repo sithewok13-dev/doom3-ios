@@ -57,7 +57,7 @@ fi
 # shellcheck disable=SC2086
 xcrun actool "$WORK/Icons.xcassets" --compile "$APP" --platform iphoneos \
     --minimum-deployment-target "$MINOS" --target-device iphone --target-device ipad \
-    --app-icon AppIcon $ALT_FLAGS \
+    --app-icon AppIcon $ALT_FLAGS --include-all-app-icons \
     --output-partial-info-plist "$WORK/icons-Info.plist" \
     --output-format human-readable-text --notices --warnings
 
