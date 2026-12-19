@@ -65,7 +65,7 @@ PB=/usr/libexec/PlistBuddy
 for k in CFBundleIconFile CFBundleIconFiles CFBundleIcons CFBundleIcons~ipad SWIconChoices; do
     $PB -c "Delete :$k" "$PLIST" >/dev/null 2>&1 || true
 done
-rm -f "$APP"/IconChoice-*.png
+rm -f "$APP"/IconChoice-*.png "$APP"/AppIcon-*.png
 $PB -c "Merge $WORK/icons-Info.plist" "$PLIST"
 if [ $n -ge 2 ]; then
     $PB -c "Add :SWIconChoices array" "$PLIST"
@@ -73,6 +73,23 @@ if [ $n -ge 2 ]; then
     for name in $NAMES; do
         $PB -c "Add :SWIconChoices:$i string $name" "$PLIST"
         cp "$WORK/IconChoice-$name.png" "$APP/"
+        # (each alternate also as loose files named in CFBundleIconFiles, as
+        # the app's own icon is: the older way, which every iOS reads)
+        if [ $i -gt 0 ]; then
+            s="$WORK/Icons.xcassets/$name.appiconset"
+            cp "$s/120.png" "$APP/${name}60x60@2x.png"
+            cp "$s/180.png" "$APP/${name}60x60@3x.png"
+            cp "$s/152.png" "$APP/${name}76x76@2x~ipad.png"
+            cp "$s/167.png" "$APP/${name}83.5x83.5@2x~ipad.png"
+            $PB -c "Add :CFBundleIcons:CFBundleAlternateIcons:$name:CFBundleIconFiles array" \
+                -c "Add :CFBundleIcons:CFBundleAlternateIcons:$name:CFBundleIconFiles:0 string ${name}60x60" "$PLIST"
+            if $PB -c "Print :CFBundleIcons~ipad:CFBundleAlternateIcons:$name" "$PLIST" >/dev/null 2>&1; then
+                $PB -c "Add :CFBundleIcons~ipad:CFBundleAlternateIcons:$name:CFBundleIconFiles array" \
+                    -c "Add :CFBundleIcons~ipad:CFBundleAlternateIcons:$name:CFBundleIconFiles:0 string ${name}60x60" \
+                    -c "Add :CFBundleIcons~ipad:CFBundleAlternateIcons:$name:CFBundleIconFiles:1 string ${name}76x76" \
+                    -c "Add :CFBundleIcons~ipad:CFBundleAlternateIcons:$name:CFBundleIconFiles:2 string ${name}83.5x83.5" "$PLIST"
+            fi
+        fi
         i=$((i + 1))
     done
 fi
