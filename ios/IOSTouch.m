@@ -2194,9 +2194,19 @@ static int iosTouch_OnRunMarker(CGPoint off, int bRunning)
 
 // ICON: the one in use (iOS's alternate icon; none = the first) ringed
 // gold, the others a thin white edge
+// The icon in use: the last one iOS said OK to (remembered, since iOS can
+// keep reporting the old one until the phone restarts), else iOS's own.
+// nil = the app's first icon.
+static NSString* IOSTouch_IconInUse(void)
+{
+	NSString* kept = [NSUserDefaults.standardUserDefaults stringForKey:@"iosTouchIconChoice"];
+	if (kept) return kept.length ? kept : nil;
+	return UIApplication.sharedApplication.alternateIconName;
+}
+
 - (void)refreshIconThumbs
 {
-	NSString* cur = UIApplication.sharedApplication.alternateIconName;
+	NSString* cur = IOSTouch_IconInUse();
 	for (UIButton* b in iconThumbs) {
 		NSString* name = iosTouch_aIconChoices[(NSUInteger)b.tag];
 		const int bOn = cur ? [cur isEqualToString:name] : b.tag == 0;
@@ -2214,7 +2224,7 @@ static int iosTouch_OnRunMarker(CGPoint off, int bRunning)
 	if (!iosTouch_aIconChoices || b.tag < 0 || (NSUInteger)b.tag >= iosTouch_aIconChoices.count) return;
 	UIApplication* app = UIApplication.sharedApplication;
 	NSString* want = b.tag == 0 ? nil : iosTouch_aIconChoices[(NSUInteger)b.tag];
-	NSString* cur = app.alternateIconName;
+	NSString* cur = IOSTouch_IconInUse();
 	if ((!want && !cur) || (want && cur && [want isEqualToString:cur])) return;
 	[[[UISelectionFeedbackGenerator alloc] init] selectionChanged];
 	IOSTouch_LogIcon([NSString stringWithFormat:@"asked for %@ (in use %@)", want ?: @"(the app's)", cur ?: @"(the app's)"]);
@@ -2227,6 +2237,9 @@ static int iosTouch_OnRunMarker(CGPoint off, int bRunning)
 			if (error) {
 				NSLog(@"IOSTouch: icon %@ not set: %@", want ? want : @"(the app's)", error);
 				[weakSelf showToast:@"The icon couldn't be changed"];
+			} else {
+				[NSUserDefaults.standardUserDefaults setObject:want ?: @"" forKey:@"iosTouchIconChoice"];
+				[weakSelf showToast:@"Icon change may need a phone restart to show"];
 			}
 			[weakSelf refreshIconThumbs];
 		});
@@ -3581,16 +3594,19 @@ static const int iosTouch_aCheatBits[IOSTOUCH_CHEAT_ROWS] = { IOSTOUCH_CHEAT_NOC
 
 - (void)showToast:(NSString*)text
 {
+	// a two-line message (a "\n" in it) gets a taller box and stays longer
+	const int bTwo = [text rangeOfString:@"\n"].location != NSNotFound;
+	toast.numberOfLines = bTwo ? 2 : 1;
 	toast.text = text;
-	CGSize ts = [toast sizeThatFits:CGSizeMake(400.0, 40.0)];
-	toast.bounds = CGRectMake(0, 0, ts.width + 28.0, 28.0);
+	CGSize ts = [toast sizeThatFits:CGSizeMake(400.0, bTwo ? 80.0 : 40.0)];
+	toast.bounds = CGRectMake(0, 0, ts.width + 28.0, bTwo ? ts.height + 14.0 : 28.0);
 	toast.center = CGPointMake(self.bounds.size.width * 0.5, topRowY + IOSTOUCH_TOP_R + 24.0);
 	// (MOVE BUTTONS: under its bar, clear of RESET and DONE)
 	if (iosTouch_bMoving && !moveBar.hidden) toast.center = CGPointMake(toast.center.x, CGRectGetMaxY(moveBar.frame) + 22.0);
 	[self bringSubviewToFront:toast];
 	[toast.layer removeAllAnimations];
 	toast.alpha = 1.0;
-	[UIView animateWithDuration:0.4 delay:1.6 options:0 animations:^{ self->toast.alpha = 0.0; } completion:nil];
+	[UIView animateWithDuration:0.4 delay:bTwo ? 5.0 : 1.6 options:0 animations:^{ self->toast.alpha = 0.0; } completion:nil];
 }
 
 // ------------------------------------------------ the cheat's levels
