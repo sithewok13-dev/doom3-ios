@@ -1534,6 +1534,7 @@ static float iosWideZoom = 1.0f;
 static float iosWideTop = 0.0f;			// the highest words drawn, this frame
 static float iosWideTopLast = 0.0f;		// and last frame
 static idStrList iosWideHidden;
+static float iosWideVideo = 0.0f;		// a full-size video's strength, this frame
 
 void IOS_SetWideMenu( idUserInterface *gui ) {
 	if ( gui != iosWideMenu ) {
@@ -1560,6 +1561,7 @@ static float IOS_WideScaleX( float aspect ) {
 void IOS_WideFrame( float aspect ) {
 	iosWideTopLast = iosWideTop;
 	iosWideTop = VIRTUAL_HEIGHT;
+	iosWideVideo = 0.0f;
 	float most = idMath::ClampFloat( 1.0f, IOS_WIDE_ZOOM_MAX, 1.0f / IOS_WideScaleX( aspect ) );
 	// (the top left showing: 480 - 480 / zoom, a little above the words)
 	float room = VIRTUAL_HEIGHT - iosWideTopLast + 6.0f;
@@ -1588,7 +1590,30 @@ bool IOS_WideVideo( const idRectangle &r, const idMaterial *background, float al
 		return false;
 	}
 	iosWideZoom = 1.0f;
+	iosWideVideo = idMath::ClampFloat( iosWideVideo, 1.0f, alpha );
 	return true;
+}
+
+/*
+after the menu's drawn: while a full-size video shows (the intro), the
+screen beside its 4:3 black, as on a 4:3 screen -- not the menu's starry
+background and frame round it -- fading with the video
+*/
+void IOS_WideVideoSides( idDeviceContext *dc, float aspect ) {
+	if ( iosWideVideo <= 0.0f ) {
+		return;
+	}
+	float side = ( 1.0f - IOS_WideScaleX( aspect ) ) * ( VIRTUAL_WIDTH * 0.5f );
+	if ( side <= 0.0f ) {
+		return;
+	}
+	idVec4 black( 0.0f, 0.0f, 0.0f, iosWideVideo );
+	dc->IOS_SetMenuZoom( 0.0f );
+	dc->SetTransformInfo( vec3_origin, mat3_identity );
+	dc->EnableClipping( false );
+	dc->DrawFilledRect( 0.0f, 0.0f, side, VIRTUAL_HEIGHT, black );
+	dc->DrawFilledRect( VIRTUAL_WIDTH - side, 0.0f, side, VIRTUAL_HEIGHT, black );
+	dc->EnableClipping( true );
 }
 
 void IOS_WideHide( const char * const *labels, int num ) {
@@ -1890,6 +1915,12 @@ void idWindow::Redraw(float x, float y) {
 	}
 
 	if (fixupFor43) { // DG: gotta reset that before returning this function
+#ifdef D3_IOS
+		if ( dc->iosWide ) {
+			float sw = renderSystem->GetScreenWidth(), sh = renderSystem->GetScreenHeight();
+			IOS_WideVideoSides( dc, sh > 0.0f ? sw / sh : 4.0f / 3.0f );
+		}
+#endif
 		dc->SetMenuScaleFix(false);
 #ifdef D3_IOS
 		dc->iosWide = false;
