@@ -1,4 +1,4 @@
-<img align="left" width="100" height="100" src="https://raw.githubusercontent.com/sithewok13-dev/doom3-ios/ios/ios/Assets.xcassets/AppIcon.appiconset/Icon-180.png" alt="The app's icon">
+<img align="left" width="100" height="100" src="https://raw.githubusercontent.com/sithewok13-dev/doom3-ios/ios/ios/icons/1-face.png" alt="The app's icon">
 
 # DOOM 3 for iPhone and iPad (dhewm3)
 
