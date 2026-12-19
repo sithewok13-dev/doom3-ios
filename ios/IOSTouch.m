@@ -3603,6 +3603,8 @@ static const int iosTouch_aCheatBits[IOSTOUCH_CHEAT_ROWS] = { IOSTOUCH_CHEAT_NOC
 	toast.center = CGPointMake(self.bounds.size.width * 0.5, topRowY + IOSTOUCH_TOP_R + 24.0);
 	// (MOVE BUTTONS: under its bar, clear of RESET and DONE)
 	if (iosTouch_bMoving && !moveBar.hidden) toast.center = CGPointMake(toast.center.x, CGRectGetMaxY(moveBar.frame) + 22.0);
+	// (BUTTONS' panel open: under it)
+	if (!opacityPanel.hidden) toast.center = CGPointMake(toast.center.x, CGRectGetMaxY(opacityPanel.frame) + 8.0 + toast.bounds.size.height * 0.5);
 	[self bringSubviewToFront:toast];
 	[toast.layer removeAllAnimations];
 	toast.alpha = 1.0;
