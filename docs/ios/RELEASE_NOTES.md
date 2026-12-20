@@ -15,7 +15,7 @@
   visible one.
 -->
 
-**DOOM 3 for iOS v0.1**: an unofficial iPhone build of the original 2004 *DOOM 3* and its expansion *Resurrection of Evil*, in one app, running on [dhewm3](https://dhewm3.org) (the open-source DOOM 3 engine), with on-screen touch controls made for it.
+**DOOM 3 for iOS v0.2**: an unofficial iPhone build of the original 2004 *DOOM 3* and its expansion *Resurrection of Evil*, in one app, running on [dhewm3](https://dhewm3.org) (the open-source DOOM 3 engine), with on-screen touch controls made for it.
 
 **You need your own copy of DOOM 3; no game files are included.** Buy it on [Steam](https://store.steampowered.com/app/208200/DOOM_3/) or [GOG](https://www.gog.com/game/doom_3), then copy the game's files from your computer onto your iPhone (see *Install*). Both come with the original 2004 DOOM 3 and Resurrection of Evil alongside the *BFG Edition*; only the original's files work here, not the BFG Edition's. A disc copy patched to 1.3.1 works too.
 
@@ -23,9 +23,18 @@
 
 **New here?** *Known limitations*, *Requirements* and *Install* are near the bottom of this page, just above the download.
 
-### What's in ios-v0.1
+### What's in ios-v0.2
 
-The first release. What makes it fun:
+New since ios-v0.1:
+
+- **Move and resize the buttons:** hold MENU, tap **BUTTONS**, then **MOVE & SIZE**. Drag any button where your thumbs want it, and make each one bigger or smaller (70% to 150%), or all of them at once. Your layout is remembered; hold **RESET** to put everything back.
+- **One BUTTONS entry in the tray:** the old OPACITY button is now **BUTTONS**, a small panel with the opacity slider, MOVE & SIZE and the app's icon. Hold BUTTONS to put opacity and every button back to normal.
+- **Pick the app's icon:** three new home-screen icons in black and white, the screaming face (the new default), the Revenant and a toothed maw, chosen in BUTTONS' **ICON** row. They replace the old DOOM 3 logo.
+- **Sounds cutting out in long, busy fights should be fixed:** sounds you had walked away from kept playing silently, until the game ran out of room for new ones. Not yet checked by ear on a phone, so please say if it still happens.
+- **A log for lag reports:** the app writes `doom3-log.txt` in *Files > On My iPhone > DOOM 3*, with how smoothly the game ran (see *Found a bug?*). It's there to help find the occasional lag a player sees after a long session, which isn't fixed yet.
+- **Small fixes:** black bars beside the intro video instead of the menu's background; button labels always show whole words (no more "RELOA / D"); messages are as wide as their words and no longer hide behind the BUTTONS panel.
+
+Already in ios-v0.1, the first release, and still here:
 
 - **Both games in one app:** DOOM 3 and, with its files, Resurrection of Evil, switched in the main menu (see *Switching games*). The app starts the game you played last.
 - **Touch controls:** a move stick wherever your left thumb lands, with a **run marker** above it (push onto it to run; running uses stamina, as on PC), drag anywhere else to look, FIRE with JUMP, CROUCH, RELOAD and LIGHT (the flashlight) round it, and a top row with NEXT WPN, PDA, CAMERA, SAVE, LOAD and MENU.
@@ -60,7 +69,7 @@ Where everything is (on a phone, turn it sideways to see the whole picture):
           where your left thumb lands   CROUCH    FIRE
 ```
 
-Exact positions shift a little to fit your screen, keeping clear of the notch or Dynamic Island and the home bar. CHEAT only shows once you've switched it on in the tray, and LEVEL only while cheat mode is on. Buttons are slightly see-through until you touch them, and a touch just beside a button still counts.
+Exact positions shift a little to fit your screen, keeping clear of the notch or Dynamic Island and the home bar. You can also move and resize them yourself (see *BUTTONS*, under MENU's tray). CHEAT only shows once you've switched it on in the tray, and LEVEL only while cheat mode is on. Buttons are slightly see-through until you touch them, and a touch just beside a button still counts.
 
 #### Moving and looking
 
@@ -102,7 +111,7 @@ Exact positions shift a little to fit your screen, keeping clear of the notch or
   - **GYRO:** tap to switch tilt aiming off, or back on in the mode you used last. Hold it to open a second row with **MODE** (TOUCH or ALWAYS) and **SENS** (below).
   - **RUN:** Always Run on (lit blue) or off.
   - **LOOK:** the look speed (above).
-  - **BUTTONS:** tap for a small panel under the tray with three rows. **OPACITY** is a slider that makes every control (but the tray) more see-through, down to 20% (remembered). **MOVE & SIZE** closes the tray and lets you move and resize the buttons (below). **ICON** picks the app's home-screen icon: the screaming face (the default), the Revenant or the toothed maw. Tap one and the icon changes, and iOS shows a notice saying so; tap the word ICON to go back to the face. Holding BUTTONS doesn't change the icon. Touch anywhere else to close the panel. Hold BUTTONS for 0.45 s to put everything back: 100% opacity and every button in its normal place and size.
+  - **BUTTONS:** tap for a small panel under the tray with three rows. **OPACITY** is a slider that makes every control (but the tray) more see-through, down to 20% (remembered). **MOVE & SIZE** closes the tray and lets you move and resize the buttons (below). **ICON** picks the app's home-screen icon: the screaming face (the default), the Revenant or the toothed maw. Tap one and the icon changes, and iOS shows a notice saying so (sometimes the new icon only shows after the phone restarts: the app says so, and remembers your pick); tap the word ICON to go back to the face. Holding BUTTONS doesn't change the icon. Touch anywhere else to close the panel. Hold BUTTONS for 0.45 s to put everything back: 100% opacity and every button in its normal place and size.
     - **MOVE & SIZE** (in BUTTONS' panel): the game holds still and you can drag any button, MENU too, somewhere else; each button moves on its own. Tap a button to pick it (a gold ring) and the **SIZE** slider makes just that one 70% to 150% of its size; tap empty screen or **ALL** and the slider sets every button to the same size. Double tap a button to put just that one back. Hold **RESET** for half a second to put every button back where it started at its normal size; **DONE** keeps your layout (remembered for this screen size). Buttons always stay clear of the screen's corners, the Dynamic Island and the home bar, and of each other.
   - **FPS:** a small frame-rate counter at the bottom of the screen, on or off.
   - **CHEAT:** shows the CHEAT button and turns cheat mode on; tap again to hide it and turn cheat mode off. Hold it to choose the laugh you hear as cheat mode goes on (below).
@@ -161,20 +170,21 @@ CAMERA (the camera symbol) is in the middle of the top row. Every photo is of th
 #### Small print
 
 - Game controllers: dhewm3's own controller support is built in, but it hasn't been tried on an iPhone, and the touch controls stay on screen.
-- The touch settings (gyro, look speed, Always Run, the CHEAT button and its laugh) are kept by iOS, not in the app's folder, and are remembered.
+- The touch settings (gyro, look speed, Always Run, opacity, your button layout, the icon, the CHEAT button and its laugh) are kept by iOS, not in the app's folder, and are remembered.
 
 ### Known limitations
 
-**Sorry about the bugs.** This is an unofficial first release, made by a fan and tried by very few people so far. Expect bugs, and save often. Every report helps (see *Found a bug?*).
+**Sorry about the bugs.** This is an unofficial early release, made by a fan and tried by very few people so far. Expect bugs, and save often. Every report helps (see *Found a bug?*).
 
-- **First release, limited testing:** it has been played a lot on one iPhone during development. Not tried yet: iPads (the app is marked for iPad, but has never been installed on one), game controllers, and game files from disc copies.
+- **Limited testing:** it has been played a lot on one iPhone during development. Not tried yet: iPads (the app is marked for iPad, but has never been installed on one), game controllers, and game files from disc copies.
 - **Multiplayer and co-op are untested:** they have never been tried between two phones, nor over the internet with Tailscale, so they may well not work yet. Sorry: that's the next thing to test and fix. Single player is what has been played.
 - **Only the original DOOM 3 (2004) and Resurrection of Evil.** The BFG Edition's files don't work, and neither do mods that come with their own game code (only DOOM 3's, Resurrection of Evil's and LibreCoop's are built in).
 - **Selfies** are one photo of you in an ordinary pose: DOOM 3 has no animation of the player holding a phone, and enemies aren't posed.
 - **Photos need Photos access:** without it, photos aren't kept anywhere.
 - **Your saves aren't in the Files app** (see *Install*), so you can't copy them out yourself.
-- **No layout editor:** the buttons can't be moved or resized.
-- **The app's own version number** is 1.0 (in your sideloading tool), not 0.1; this release is ios-v0.1.
+- **MOVE & SIZE** has been tried on one iPhone only. A layout is kept for each screen size, so turning on Display Zoom or moving to another phone starts from the normal layout.
+- **Changing the icon** can need a phone restart before the home screen shows it (an iOS quirk).
+- **The app's own version number** is 1.0 (in your sideloading tool), not 0.2; this release is ios-v0.2.
 
 ### Requirements
 
@@ -206,7 +216,7 @@ CAMERA (the camera symbol) is in the middle of the top row. Every photo is of th
 
 **Your saves** are kept in the app's private storage, not in the Files app, so you can't copy them out. They're kept when you update the app the same way, and included in your iPhone's iCloud or computer backups, but **deleting the app deletes them**, along with the game files you copied in.
 
-**Found a bug?** Please report it here, not to the upstream dhewm3 or LibreCoop projects, and say you're on **ios-v0.1** and which build (under MENU's tray; your sideloading app shows version 1.0): https://github.com/sithewok13-dev/doom3-ios/issues
+**Found a bug?** Please report it here, not to the upstream dhewm3 or LibreCoop projects, and say you're on **ios-v0.2** and which build (under MENU's tray; your sideloading app shows version 1.0): https://github.com/sithewok13-dev/doom3-ios/issues
 
 **A log to send with a report:** the app keeps a short log of how smoothly the game runs, `doom3-log.txt`, in *Files > On My iPhone > DOOM 3*. If the game stutters or lags, please attach it to your report.
 
@@ -225,7 +235,7 @@ CAMERA (the camera symbol) is in the middle of the top row. Every photo is of th
 
 Unofficial build. DOOM 3 and DOOM 3: Resurrection of Evil are by id Software. This app is not made, endorsed or supported by id Software, Bethesda Softworks, ZeniMax Media or Microsoft, and is not affiliated with them. DOOM and id Software are trademarks of their owners.
 
-This app is free software under the GNU GPL version 3 (https://github.com/sithewok13-dev/doom3-ios/blob/ios/dhewm3/COPYING.txt). It's built on [dhewm3](https://github.com/dhewm/dhewm3) by Daniel Gibson and contributors, from id Software's DOOM 3 GPL source code (https://github.com/id-Software/DOOM-3), with the OpenGL ES renderer from Tom Kidd's [DOOM3-iOS](https://github.com/tomkidd/DOOM3-iOS), which this repository was forked from, and Gabriel Cuvillier's [d3wasm](https://github.com/gabrielcuvillier/d3wasm), and co-op from Stradex's [LibreCoop](https://github.com/Stradex/librecoop) (GNU GPL v3, https://github.com/sithewok13-dev/doom3-ios/blob/ios/librecoop/COPYING.txt). Its source code, iOS changes included, is the `ios` branch: https://github.com/sithewok13-dev/doom3-ios/tree/ios (this release is the tag `ios-v0.1`: https://github.com/sithewok13-dev/doom3-ios/tree/ios-v0.1).
+This app is free software under the GNU GPL version 3 (https://github.com/sithewok13-dev/doom3-ios/blob/ios/dhewm3/COPYING.txt). It's built on [dhewm3](https://github.com/dhewm/dhewm3) by Daniel Gibson and contributors, from id Software's DOOM 3 GPL source code (https://github.com/id-Software/DOOM-3), with the OpenGL ES renderer from Tom Kidd's [DOOM3-iOS](https://github.com/tomkidd/DOOM3-iOS), which this repository was forked from, and Gabriel Cuvillier's [d3wasm](https://github.com/gabrielcuvillier/d3wasm), and co-op from Stradex's [LibreCoop](https://github.com/Stradex/librecoop) (GNU GPL v3, https://github.com/sithewok13-dev/doom3-ios/blob/ios/librecoop/COPYING.txt). Its source code, iOS changes included, is the `ios` branch: https://github.com/sithewok13-dev/doom3-ios/tree/ios (this release is the tag `ios-v0.2`: https://github.com/sithewok13-dev/doom3-ios/tree/ios-v0.2).
 
 The app also includes libraries under their own licences: SDL 3 (zlib licence, https://github.com/libsdl-org/SDL/blob/release-3.4.12/LICENSE.txt); OpenAL Soft (GNU LGPL v2 or later, https://github.com/kcat/openal-soft/blob/1.24.3/COPYING; linked statically, and the full source and build scripts are in this repository, https://github.com/sithewok13-dev/doom3-ios/blob/ios/ios/build-deps.sh); ANGLE, which draws the game's OpenGL ES through Metal (BSD-style licence, https://github.com/google/angle/blob/main/LICENSE, with the third-party code built into it under the permissive licences listed in its source); and, inside dhewm3, stb_image, stb_image_write and stb_vorbis (public domain or MIT) and minizip (zlib licence).
 

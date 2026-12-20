@@ -31,7 +31,7 @@ The release notes have the full guide, step by step, and every control explained
 
 - **Touch controls made for DOOM 3:** a move stick wherever your left thumb lands, with a run marker above it; drag anywhere else to look; FIRE with JUMP, CROUCH, RELOAD and the flashlight round it.
 - **A weapon wheel:** slide off NEXT WPN and every weapon is there, with its ammo.
-- **Tilt aiming (gyro)**, a look speed to suit your thumb, SAVE and LOAD that open the game's own pages with a tap and quick save or load with a short hold, and an OPACITY slider for the buttons.
+- **Tilt aiming (gyro)**, a look speed to suit your thumb, SAVE and LOAD that open the game's own pages with a tap and quick save or load with a short hold, and BUTTONS in MENU's tray to make the buttons see-through, move and resize them, or pick the app's icon.
 - **CAMERA:** photos of the game without the HUD, selfies, bursts, **Action Freeze** (stop the world and fly a camera round it) and a **cinematic burst** that sweeps round you. They go to your Photos app.
 - **The PDA by touch:** tap to click, drag to scroll the emails and logs.
 - **Both games in one app,** with a main menu laid out for the phone.
