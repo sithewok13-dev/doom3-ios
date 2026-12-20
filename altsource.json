@@ -41,6 +41,17 @@
       "versions": [
         {
           "version": "1.0",
+          "buildVersion": "71",
+          "marketingVersion": "ios-v0.2",
+          "date": "2026-12-20T02:30:09Z",
+          "localizedDescription": "New since ios-v0.1:\n- Move and resize the buttons\n- One BUTTONS entry in the tray\n- Pick the app's icon\n- Sounds cutting out in long, busy fights should be fixed\n- A log for lag reports\n- Small fixes\n\nFull notes: https://github.com/sithewok13-dev/doom3-ios/releases/tag/ios-v0.2",
+          "downloadURL": "https://github.com/sithewok13-dev/doom3-ios/releases/download/ios-v0.2/DOOM3-iOS-unsigned.ipa",
+          "size": 10741526,
+          "sha256": "1f5e4c1620bb1e69461fdd3f77f252e33d3f2ee2b3c52e7ab16dc65103a42600",
+          "minOSVersion": "18.0"
+        },
+        {
+          "version": "1.0",
           "buildVersion": "47",
           "marketingVersion": "ios-v0.1",
           "date": "2026-11-17T19:53:35Z",
@@ -60,10 +71,10 @@
         }
       },
       "version": "1.0",
-      "versionDate": "2026-11-17T19:53:35Z",
-      "versionDescription": "The first release. What makes it fun:\n- Both games in one app\n- Touch controls\n- Weapon wheel\n- MENU's hidden tray\n- Tilt aiming (gyro)\n- CAMERA\n- The PDA by touch\n- A main menu laid out for the phone\n\nFull notes: https://github.com/sithewok13-dev/doom3-ios/releases/tag/ios-v0.1",
-      "downloadURL": "https://github.com/sithewok13-dev/doom3-ios/releases/download/ios-v0.1/DOOM3-iOS-unsigned.ipa",
-      "size": 10578943
+      "versionDate": "2026-12-20T02:30:09Z",
+      "versionDescription": "New since ios-v0.1:\n- Move and resize the buttons\n- One BUTTONS entry in the tray\n- Pick the app's icon\n- Sounds cutting out in long, busy fights should be fixed\n- A log for lag reports\n- Small fixes\n\nFull notes: https://github.com/sithewok13-dev/doom3-ios/releases/tag/ios-v0.2",
+      "downloadURL": "https://github.com/sithewok13-dev/doom3-ios/releases/download/ios-v0.2/DOOM3-iOS-unsigned.ipa",
+      "size": 10741526
     }
   ],
   "news": []
