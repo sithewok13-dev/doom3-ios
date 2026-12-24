@@ -216,11 +216,11 @@ CAMERA (the camera symbol) is in the middle of the top row. Every photo is of th
 
 **Your saves** are kept in the app's private storage, not in the Files app, so you can't copy them out. They're kept when you update the app the same way, and included in your iPhone's iCloud or computer backups, but **deleting the app deletes them**, along with the game files you copied in.
 
-**Found a bug?** Please report it here, not to the upstream dhewm3 or LibreCoop projects, and say you're on **ios-v0.2** and which build (under MENU's tray; your sideloading app shows version 1.0): https://github.com/sithewok13-dev/doom3-ios/issues
+**Found a bug?** Please report it here, not to the upstream dhewm3 or LibreCoop projects, and say which build you're on (under MENU's tray; your sideloading app shows version 1.0): https://github.com/sithewok13-dev/doom3-ios/issues
 
 **A log to send with a report:** the app keeps a short log of how smoothly the game runs, `doom3-log.txt`, in *Files > On My iPhone > DOOM 3*. If the game stutters or lags, please attach it to your report.
 
-**Download:** under *Assets* below: `DOOM3-iOS-unsigned.ipa`. The *iOS latest build* prerelease, also on the Releases page, is rebuilt automatically after every code change, before anyone has tried it: use this release.
+**Download:** under *Assets* below: `DOOM3-iOS-unsigned.ipa`. The *iOS latest build*, also on the Releases page, is rebuilt automatically after every code change, so it has the newest fixes.
 
 ---
 
