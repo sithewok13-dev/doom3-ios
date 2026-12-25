@@ -61,6 +61,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "framework/Common.h"
 #ifdef D3_IOS
 #include "sys/ios/ios_menu.h"
+#include "sys/ios/ios_touch.h"
 #endif
 
 #include "GameCallbacks_local.h"
@@ -1150,6 +1151,15 @@ void idCommonLocal::WriteConfiguration( void ) {
 	if ( !( cvarSystem->GetModifiedFlags() & CVAR_ARCHIVE ) ) {
 		return;
 	}
+#ifdef D3_IOS
+	// iOS: not while Action Freeze is on. It hides the HUD with g_showHud,
+	// an archived cvar: written then, an app closed by iOS mid-freeze (as
+	// when the player goes to Photos) would start with no HUD for good.
+	// The flag stays set, so the config is written once the freeze ends.
+	if ( IOS_Frozen() ) {
+		return;
+	}
+#endif
 	cvarSystem->ClearModifiedFlags( CVAR_ARCHIVE );
 
 	// disable printing out the "Writing to:" message
