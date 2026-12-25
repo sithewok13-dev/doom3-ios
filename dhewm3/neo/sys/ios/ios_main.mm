@@ -230,6 +230,39 @@ static void SetPaths( void ) {
 	idStr::Copynz( save_path, [save fileSystemRepresentation], sizeof( save_path ) );
 }
 
+/*
+==================
+IOS_WaitRunLoopUntil
+
+(posix_main.cpp's Sys_SleepUntilPrecise, the wait for the next tic:) on the
+main thread, the wait runs its run loop until shortly before targetTimeMS,
+leaving the last 0.1-0.2 ms to the caller's busy wait as before. Asleep
+(usleep), the main thread was never idle in its run loop and UIKit held
+touches back for seconds, then let them through in a burst (found in the
+owner's Raze port). Off the main thread (or with nothing in the run loop
+to wait on) it returns false: the caller sleeps as before.
+==================
+*/
+bool IOS_WaitRunLoopUntil( double targetTimeMS ) {
+	if ( ![NSThread isMainThread] ) {
+		return false;
+	}
+	for ( ;; ) {
+		const double msec = targetTimeMS - Sys_MillisecondsPrecise();
+		if ( msec <= 0.2 ) {
+			break;
+		}
+		SInt32 result;
+		@autoreleasepool {
+			result = CFRunLoopRunInMode( kCFRunLoopDefaultMode, ( msec - 0.1 ) * 0.001, true );
+		}
+		if ( result == kCFRunLoopRunFinished ) {
+			return false; // (nothing in the run loop to wait on: the caller sleeps, as before)
+		}
+	}
+	return true;
+}
+
 int main( int argc, char *argv[] ) {
 	@autoreleasepool {
 		// the game's sound plays with the phone on silent, as the Half-Life

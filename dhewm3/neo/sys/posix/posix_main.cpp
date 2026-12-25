@@ -575,6 +575,16 @@ void Sys_SleepUntilPrecise( double targetTimeMS ) {
 	// if it isn't on other platforms, set a different value here with an #ifdef
 	static const double sleepThreshold = 0.100;
 
+#ifdef D3_IOS
+	// iOS: on the main thread (the wait for the next tic) the wait runs the
+	// main run loop instead of sleeping it, or UIKit holds touches back for
+	// seconds; then the busy wait below as before. Other threads sleep.
+	if ( msec > sleepThreshold && IOS_WaitRunLoopUntil( targetTimeMS ) ) {
+		msec = 0.0; // (waited: only the busy wait is left)
+	} else {
+		msec = targetTimeMS - Sys_MillisecondsPrecise();
+	}
+#endif
 	if ( msec > sleepThreshold ) {
 		useconds_t usec = (msec - sleepThreshold) * 1000.0;
 		// yes, usleep() is deprecated, I don't care, nanosleep() is more painful to use

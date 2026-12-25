@@ -174,6 +174,12 @@ ID_INLINE unsigned int Sys_Milliseconds( void ) {
 // sleep until Sys_MillisecondsPrecise() returns >= targetTimeMS
 // aims for about 0.01ms precision (but might busy wait for the last 1.5ms or so)
 void Sys_SleepUntilPrecise( double targetTimeMS );
+#ifdef D3_IOS
+// iOS: Sys_SleepUntilPrecise's wait on the main thread, in its run loop, until
+// shortly before targetTimeMS; false off the main thread (nothing done) or if
+// the run loop has nothing to wait on (then the caller sleeps)
+bool IOS_WaitRunLoopUntil( double targetTimeMS ); // sys/ios/ios_main.mm
+#endif
 
 // returns a selection of the CPUID_* flags
 int				Sys_GetProcessorId( void );
