@@ -41,13 +41,13 @@
       "versions": [
         {
           "version": "1.0",
-          "buildVersion": "74",
-          "marketingVersion": "build 74",
-          "date": "2026-12-24T21:47:39Z",
-          "localizedDescription": "Build 74 · 2026-12-24: the newest build, rebuilt on every change.\n\nFull notes: https://github.com/sithewok13-dev/doom3-ios/blob/ios/docs/ios/RELEASE_NOTES.md",
+          "buildVersion": "75",
+          "marketingVersion": "build 75",
+          "date": "2026-12-25T16:53:24Z",
+          "localizedDescription": "Build 75 · 2026-12-25: the newest build, rebuilt on every change.\n\nFull notes: https://github.com/sithewok13-dev/doom3-ios/blob/ios/docs/ios/RELEASE_NOTES.md",
           "downloadURL": "https://github.com/sithewok13-dev/doom3-ios/releases/download/ios-latest/DOOM3-iOS-unsigned.ipa",
-          "size": 10741512,
-          "sha256": "a0d68f75cf50b76ae2b0e6fc3b2bbae8a22d6460ebeb15da44ddd3c4f0614e07",
+          "size": 10741508,
+          "sha256": "70739272083fc68dd7179e3e53c201ce81243eabf5062375a98745e7d2f6e6e2",
           "minOSVersion": "18.0"
         },
         {
@@ -82,10 +82,10 @@
         }
       },
       "version": "1.0",
-      "versionDate": "2026-12-24T21:47:39Z",
-      "versionDescription": "Build 74 · 2026-12-24: the newest build, rebuilt on every change.\n\nFull notes: https://github.com/sithewok13-dev/doom3-ios/blob/ios/docs/ios/RELEASE_NOTES.md",
+      "versionDate": "2026-12-25T16:53:24Z",
+      "versionDescription": "Build 75 · 2026-12-25: the newest build, rebuilt on every change.\n\nFull notes: https://github.com/sithewok13-dev/doom3-ios/blob/ios/docs/ios/RELEASE_NOTES.md",
       "downloadURL": "https://github.com/sithewok13-dev/doom3-ios/releases/download/ios-latest/DOOM3-iOS-unsigned.ipa",
-      "size": 10741512
+      "size": 10741508
     }
   ],
   "news": []
