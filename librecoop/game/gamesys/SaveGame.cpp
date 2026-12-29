@@ -880,8 +880,9 @@ void idRestoreGame::Error( const char *fmt, ... ) {
 	va_list	argptr;
 	char	text[ 1024 ];
 
+	// (bounded: a broken save's names, read from it, can be any length)
 	va_start( argptr, fmt );
-	vsprintf( text, fmt, argptr );
+	idStr::vsnPrintf( text, sizeof( text ), fmt, argptr );
 	va_end( argptr );
 
 	objects.DeleteContents( true );
