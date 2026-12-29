@@ -18,9 +18,8 @@ Resurrection of Evil, 12 of 12 (with the RoE build: see README): no ERROR,
 crash or hang. Load (s): erebus1 8.8, erebus2 4.1, erebus3 4.7, erebus4 4.6,
 erebus5 5.4, erebus6 6.1, phobos1 6.3, phobos2 5.3, phobos3 5.0, phobos4
 2.7, deltax 4.9, hell 5.8. In erebus3, phobos3, deltax and hell the tour's
-teleports killed the player (kill volumes god mode doesn't stop), so those
-levels' save wasn't made; the levels' save and load were checked by
-`play.py saves` (erebus3, phobos2, hell) instead.
+teleports killed the player (kill volumes god mode doesn't stop); toured
+again in noclip (`drive.py --noclip`), all four save and load.
 
 Warnings, all the game data's own (as on PC): sounds, images, guis and
 fonts not found, defs and materials defined twice, articulated figures
@@ -56,8 +55,15 @@ it into the next level started (new game, level, other save), which then
 failed too and ended the game (Session.cpp). A broken save could overrun
 the restore's error message buffer (SaveGame.cpp).
 
-Not fixed: a save cut short (the app killed while saving, say) still crashes
-the game when it's loaded, while the half-restored level is deleted.
+A save is written under a temporary name (`.save.tmp`, `.txt.tmp`) and
+takes its name only when all of it is on disk: an app killed while saving,
+or a full disk, leaves the old save as it was. Rig: the engine killed 0.05 s
+into a save over a good one; before, the save was left cut short (8.3 of
+9.6 MB) and loading it crashed; now the old save is untouched and loads.
+
+Not fixed: a save cut short some other way still crashes the game when it's
+loaded (several readers trust what they read: the level's contacts, the
+guis' registers).
 
 Known, as in the original game: a console `script` command in a level
 makes that level's saves unloadable ("Couldn't load console").
