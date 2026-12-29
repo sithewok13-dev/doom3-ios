@@ -8,6 +8,10 @@
             weapons the player had came with them
   saves     a save from an earlier level loaded while in a later one, a quick
             save and quick load, a save loaded twice
+  walk      (a build with -DD3_RIG_BOT only) the player walks, by its own
+            usercmds, along the level's AAS from the start to one entity
+            after another (items, path corners, lights): reached, stuck, or
+            no path (a locked door or a puzzle on the way: skipped)
   features  give all, noclip, notarget, god, timescale 0.5 (slow motion),
             screenshot (the photo), the PDA, every weapon slot, next/previous
             weapon, the flashlight, reload, in a few levels
@@ -30,6 +34,8 @@ ORDER = {"base": "mars_city1 mc_underground mars_city2 admin alphalabs1 alphalab
                  "delta2b delta3 delta4 hell1 delta5 cpu cpuboss site3 caverns1 caverns2 hellhole".split(),
          "d3xp": D3XP}
 ARGS0 = None
+# the game's key names that X names otherwise (for xdotool)
+XKEYS = {"PGDN": "Next", "PGUP": "Prior", "INS": "Insert"}
 
 
 class Game:
@@ -124,6 +130,7 @@ class Game:
             self.win = ids[-1] if ids else ""
             if self.win:
                 subprocess.run(["xdotool", "windowfocus", "--sync", self.win], capture_output=True)
+        key = XKEYS.get(key, key)
         subprocess.run(["xdotool", "keydown", key], capture_output=True)
         self.pump(hold)
         subprocess.run(["xdotool", "keyup", key], capture_output=True)
@@ -261,7 +268,7 @@ def weapons(g):
     12 is the PDA), then back to the pistol"""
     have = []
     bind_slots(g)
-    prev = None
+    prev = g.script("$player1.getCurrentWeapon()", 0.3)
     for i in range(12):
         # (a press the weapon didn't change for, tried twice more: a level
         # can hold the weapon for a moment, as monorail's start does)
@@ -484,6 +491,8 @@ def features(g, a, rep):
             rep(m, "load", False, "")
             continue
         g.pump(2)
+        skip_cinematic(g)
+        g.send('script "$player1.enableWeapon()"'); g.pump(0.5)
         g.lines.clear()
         out = g.run("god")
         rep(m, "god", any("godmode ON" in l for l in out), " ".join(out[-1:]))
@@ -517,25 +526,28 @@ def features(g, a, rep):
         if bind:
             g.press("f"); g.pump(1.0)
             w = g.script("$player1.getCurrentWeapon()", 0.3)
-            if not a.game:
-                rep(m, "flashlight", w == "weapon_flashlight", "F = %s, holding %s" % (bind, w))
-            else:
-                rep(m, "flashlight", True, "F = %s (RoE: a toggle, not a weapon), holding %s" % (bind, w))
+            rep(m, "flashlight", w == "weapon_flashlight", "F = %s, holding %s" % (bind, w))
             g.press("f"); g.pump(0.5)
         else:
             rep(m, "flashlight", False, "F isn't bound")
-        # slow motion: timescale 0.5, game time against wall time
-        t0, w0 = g.script("sys.getTime()", 0.2), time.time()
-        g.send("timescale 0.5"); g.pump(4)
-        t1, w1 = g.script("sys.getTime()", 0.2), time.time()
-        g.send("timescale 1"); g.pump(2)
-        t2, w2 = g.script("sys.getTime()", 0.2), time.time()
+        # slow motion: timescale 0.5, game time against wall time, each
+        # measured the same way (a read before and after 5 s)
+        def rate():
+            t0, w0 = g.script("sys.getTime()", 0.2), time.time()
+            g.pump(5)
+            t1, w1 = g.script("sys.getTime()", 0.2), time.time()
+            return (float(t1) - float(t0)) / (w1 - w0)
         try:
-            r_slow = (float(t1) - float(t0)) / (w1 - w0)
-            r_norm = (float(t2) - float(t1)) / (w2 - w1)
-            rep(m, "timescale-0.5", 0.3 < r_slow / r_norm < 0.7, "game s per real s: %.2f slow, %.2f normal" % (r_slow, r_norm))
+            g.send("timescale 0.5"); g.pump(1)
+            r_slow = rate()
+            g.send("timescale 1"); g.pump(1)
+            r_norm = rate()
+            # (0.5 game seconds a second; at 1 this machine may not keep up)
+            rep(m, "timescale-0.5", 0.4 < r_slow < 0.6 and r_norm > r_slow * 1.3,
+                "game s per real s: %.2f slow, %.2f normal" % (r_slow, r_norm))
         except (TypeError, ValueError, ZeroDivisionError):
-            rep(m, "timescale-0.5", False, "no game time read: %s %s %s" % (t0, t1, t2))
+            g.send("timescale 1")
+            rep(m, "timescale-0.5", False, "no game time read")
         # the photo
         shots = os.path.join(g.out, "save", a.game or "base", "screenshots")
         n0 = len(os.listdir(shots)) if os.path.isdir(shots) else 0
@@ -555,18 +567,87 @@ def features(g, a, rep):
         g.run("god")
 
 
+def in_cinematic(g):
+    """the view somewhere else than the player's eyes: a cinematic's camera"""
+    v = viewpos(g)
+    o = g.script("$player1.getWorldOrigin()", 0.3)
+    try:
+        o = tuple(float(x) for x in o.split())
+    except (AttributeError, ValueError):
+        return False
+    return v is not None and ((v[0] - o[0]) ** 2 + (v[1] - o[1]) ** 2) ** 0.5 > 40
+
+
+def skip_cinematic(g, tries=4):
+    """Escape skips a cinematic, as a player does (only pressed in one)"""
+    for t in range(tries):
+        if not in_cinematic(g):
+            return True
+        g.press("Escape"); g.pump(4)
+    return not in_cinematic(g)
+
+
+def walk(g, a, rep):
+    maps = a.maps.split(",") if a.maps else ORDER[a.game or "base"]
+    for m in maps:
+        if not g.load_map(m):
+            rep(m, "load", False, "")
+            continue
+        g.send("god"); g.send("notarget"); g.pump(3)
+        skip_cinematic(g)
+        lines = g.run("listEntities")
+        names = [re.match(r"\s*\d+:\s+\S+\s+\S+\s+(\S+)", l).group(1) for l in lines
+                 if re.match(r"\s*\d+:\s+\S+\s+(idItem|idMoveableItem|idPathCorner|idLight|idPDAItem)\s", l)]
+        step = max(1, len(names) // max(1, a.goals * 3))
+        reached = stuck = nopath = 0
+        walked = 0.0
+        t0 = time.time()
+        # spread over the level first, then the rest (most of a level is
+        # behind doors its scripts unlock: "no path" from where the player is)
+        spread = names[::step]
+        for n in spread + [x for x in names if x not in spread]:
+            if reached + stuck >= a.goals or time.time() - t0 > a.budget:
+                break
+            g.lines.clear()
+            g.send("rig_bot " + n)
+            hit = g.wait_for(r"RIGBOT (reached|stuck|nopath|noaas|noentity)", 330)
+            if hit is None:
+                g.send("rig_bot \"\"")
+                rep(m, "walk", False, "%s: no answer from the walker" % n)
+                break
+            if "noaas" in hit:
+                rep(m, "walk", False, "no AAS")
+                break
+            if "reached" in hit:
+                reached += 1
+                walked += int(hit.split()[-1]) / 1000.0
+            elif "stuck" in hit:
+                stuck += 1
+                rep(m, "walk-stuck", True, hit.strip())
+            else:
+                nopath += 1
+            if not g.alive():
+                break
+        errs = errors_since(g, 0)
+        rep(m, "walk", reached > 0 and not errs and g.alive(),
+            "%d reached (%.0f s walking), %d stuck, %d no path%s" % (reached, walked, stuck, nopath,
+                                                                    ("; " + errs[0]) if errs else ""))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("bin"); ap.add_argument("data"); ap.add_argument("out")
-    ap.add_argument("mode", choices=["exits", "saves", "features"])
+    ap.add_argument("mode", choices=["exits", "saves", "features", "walk"])
     ap.add_argument("--game", default="")
     ap.add_argument("--maps", default="")
+    ap.add_argument("--goals", type=int, default=8, help="walk: goals walked to (reached or stuck) a level")
+    ap.add_argument("--budget", type=float, default=600, help="walk: seconds a level")
     a = ap.parse_args()
     out = os.path.join(a.out, a.mode)
     rep = Report(os.path.join(out if os.makedirs(out, exist_ok=True) is None else out, "report.tsv"))
     g = Game(a, out)
     try:
-        {"exits": exits, "saves": saves, "features": features}[a.mode](g, a, rep)
+        {"exits": exits, "saves": saves, "features": features, "walk": walk}[a.mode](g, a, rep)
     except SystemExit as e:
         rep("-", "engine", False, str(e))
     code = g.quit()
