@@ -214,7 +214,14 @@ void idMover::Save( idSaveGame *savefile ) const {
 		guiTargets[ i ].Save( savefile );
 	}
 
-	if ( splineEnt.GetEntity() && splineEnt.GetEntity()->GetSpline() ) {
+	// GetSpline() makes a new curve every call: free the one made to test
+	bool hasSpline = false;
+	if ( splineEnt.GetEntity() ) {
+		idCurve_Spline<idVec3> *test = splineEnt.GetEntity()->GetSpline();
+		hasSpline = ( test != NULL );
+		delete test;
+	}
+	if ( hasSpline ) {
 		idCurve_Spline<idVec3> *spline = physicsObj.GetSpline();
 
 		savefile->WriteBool( true );
