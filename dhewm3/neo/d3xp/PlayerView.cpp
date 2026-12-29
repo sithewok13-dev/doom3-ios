@@ -90,6 +90,20 @@ idPlayerView::idPlayerView() {
 
 /*
 ==============
+idPlayerView::~idPlayerView
+==============
+*/
+idPlayerView::~idPlayerView() {
+#ifdef _D3XP
+	// was never freed: each player (every map and save loaded) left its
+	// full-screen effects behind
+	delete fxManager;
+	fxManager = NULL;
+#endif
+}
+
+/*
+==============
 idPlayerView::Save
 ==============
 */
@@ -1649,7 +1663,7 @@ FullscreenFXManager::~FullscreenFXManager
 ==================
 */
 FullscreenFXManager::~FullscreenFXManager() {
-
+	fx.DeleteContents( true );
 }
 
 /*

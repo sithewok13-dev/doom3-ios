@@ -50,6 +50,7 @@ typedef struct vertCache_s {
   struct vertCache_s **user;        // will be set to zero when purged
   struct vertCache_s *next, *prev;  // may be on the static list or one of the frame lists
   int frameUsed;      // it can't be purged if near the current frame
+  int glSize;         // bytes the vbo holds now (static and fixed blocks)
 } vertCache_t;
 
 
@@ -62,6 +63,9 @@ public:
   // called when vertex programs are enabled or disabled, because
   // the cached data is no longer valid
   void PurgeAll();
+
+  // empties the GL buffers of free headers (they keep their last data)
+  void ReleaseFreeStorage();
 
   // after GL code outside the vertex cache bound buffers of its own
   void ForgetBoundBuffers() { currentBoundVBO = -1; currentBoundVBO_Index = -1; }

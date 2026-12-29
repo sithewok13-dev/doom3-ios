@@ -1772,8 +1772,13 @@ void idGameLocal::CacheDictionaryMedia( const idDict *dict ) {
 				declManager->MediaPrint( "Precaching gui %s\n", kv->GetValue().c_str() );
 				idUserInterface *gui = uiManager->Alloc();
 				if ( gui ) {
-					gui->InitFromFile( kv->GetValue() );
-					uiManager->DeAlloc( gui );
+					// a gui that failed to load isn't in the manager's list, so
+					// DeAlloc wouldn't free it (as FindGui does, delete it here)
+					if ( gui->InitFromFile( kv->GetValue() ) ) {
+						uiManager->DeAlloc( gui );
+					} else {
+						delete gui;
+					}
 				}
 			}
 		}

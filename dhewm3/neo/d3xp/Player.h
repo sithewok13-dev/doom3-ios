@@ -306,6 +306,7 @@ public:
 	idUserInterface *		hud;				// MP: is NULL if not local player
 	idUserInterface *		objectiveSystem;
 	bool					objectiveSystemOpen;
+	bool					objectiveSystemOwned;	// a copy made for this player when a save loaded, freed with it
 
 	int						weapon_soulcube;
 	int						weapon_pda;
