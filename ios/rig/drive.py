@@ -95,7 +95,8 @@ def wait_mark(tag, t=None):
     end = time.time() + (t or a.timeout)
     while time.time() < end:
         pump(0.5)
-        if any(l.strip() == "RIGMARK_" + tag for l in lines):
+        # (endswith: some commands, listGuis, end without a newline)
+        if any(l.strip().endswith("RIGMARK_" + tag) for l in lines):
             return True
         if p.poll() is not None:
             raise SystemExit("game exited: %s" % p.returncode)
