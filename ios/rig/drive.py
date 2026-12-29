@@ -143,7 +143,7 @@ def frame_ms(secs):
     v = v[len(v) // 4:] or v
     return tuple("%.1f" % (sum(x[i] for x in v) / len(v)) for i in range(4))
 
-COLS = ("lap level point rss_mb heap_mb heapfree_mb model_mb image_mb sound_kb sounds entdefs lightdefs interactions "
+COLS = ("lap level point rss_mb heap_mb heapfree_mb model_mb image_mb guis gui_mb sound_kb sounds entdefs lightdefs interactions "
         "vc_active vc_free vc_kb vc_free_kb src_used src_loop emitters em_playing channels "
         "ms_all ms_game ms_front ms_back time").split()
 if mem.tell() == 0:
@@ -157,6 +157,7 @@ def sample(lap, m, where):
     heap, heapfree = grab(ls, r"malloc in use: (\d+) kB, free in the heap: (\d+) kB", 2)
     heap = heap if heap == "?" else int(heap) // 1024
     heapfree = heapfree if heapfree == "?" else int(heapfree) // 1024
+    guis, guimb = grab(after("listGuis"), r"(\d+) total Guis \(.*\), ([\d.]+) total Mbytes", 2)
     ls = after("listSounds")
     snd_kb = grab(ls, r"(\d+) kB total system memory used")
     nsnd = grab(ls, r"(\d+) total sounds")
@@ -168,7 +169,7 @@ def sample(lap, m, where):
     vck, vcfk = grab(ls, r"(\d+) kB in active static buffers, (\d+) kB held", 2)
     ss = grab(after("soundStats"), r"(\d+) of \d+ sources in use \((\d+) looping\), (\d+) emitters \(\d+ alive, (\d+) playing\), (\d+) channels", 5)
     fm = frame_ms(a.speeds) if a.speeds > 0 else ("?",) * 4
-    row = (lap, m, where, rss(), heap, heapfree, model, imgs, snd_kb, nsnd, ents, lights, eint, vca, vcf, vck, vcfk) + tuple(ss) + tuple(fm) + (time.strftime("%H:%M:%S"),)
+    row = (lap, m, where, rss(), heap, heapfree, model, imgs, guis, guimb, snd_kb, nsnd, ents, lights, eint, vca, vcf, vck, vcfk) + tuple(ss) + tuple(fm) + (time.strftime("%H:%M:%S"),)
     mem.write("\t".join(str(x) for x in row) + "\n")
     mem.flush()
     if a.stopat == "%s:%s:%s" % (lap, m, where):
