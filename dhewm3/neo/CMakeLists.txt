@@ -1394,6 +1394,7 @@ if(HARDLINK_GAME)
 	elseif(D3XP)
 		set(src_core ${src_core} ${src_d3xp})
 		set(game_includes "${CMAKE_SOURCE_DIR}/d3xp")
+		add_definitions(-D_D3XP -DCTF) # as the d3xp module gets them
 	endif()
 endif()# HARDLINK_GAME
 
