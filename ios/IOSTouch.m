@@ -862,6 +862,17 @@ static NSString* iosTouch_VersionText(void)
 	return @"build dev";
 }
 
+// Text from the engine (a weapon's or level's name, from the game's
+// language strings: ISO-8859-1 in a translated copy) as a string: UTF-8,
+// else Latin-1, never nil (stringWithUTF8String: gives nil, a blank label)
+static NSString* iosTouch_String(const char* s)
+{
+	if (!s) return @"";
+	NSString* str = [NSString stringWithUTF8String:s];
+	if (!str) str = [NSString stringWithCString:s encoding:NSISOLatin1StringEncoding];
+	return str ?: @"";
+}
+
 // ICON, a third row of BUTTONS' panel when the app has icons to pick (its
 // Info.plist's SWIconChoices, two or more names, the first the app's own
 // icon: ios/icon_choices.sh, the PNGs in ios/icons/; none, as now: no row):
@@ -2557,7 +2568,7 @@ static int iosTouch_InWheelSlice(CGPoint p, CGFloat deg, CGFloat pad)
 		const iosTouchWeapon_t* w = &iosTouch_aWheel[i];
 		UILabel* l = aSliceLabels[i];
 		UILabel* r = aSliceRows[i];
-		NSString* name = [[NSString stringWithUTF8String:w->name] uppercaseString];
+		NSString* name = [iosTouch_String(w->name) uppercaseString];
 		l.text = [name stringByReplacingOccurrencesOfString:@" " withString:@"\n"];
 		int bRow = w->owned && w->ammo >= 0;
 		r.text = [NSString stringWithFormat:@"%d", MIN(w->ammo, 999)];
@@ -2721,7 +2732,7 @@ static int iosTouch_InWheelSlice(CGPoint p, CGFloat deg, CGFloat pad)
 	NSString* title;
 	if (hot >= 0) {
 		const iosTouchWeapon_t* w = &iosTouch_aWheel[hot];
-		title = [NSString stringWithUTF8String:w->name];
+		title = iosTouch_String(w->name);
 		wheelTitle.textColor = w->selectable ? iosTouch_WheelColour(hot, 1.0) : grey;
 		wheelHint.text = w->selectable ? @"lift to select" : (w->owned ? @"no ammo" : @"not found yet");
 	} else if (bCancel) {
@@ -2729,7 +2740,7 @@ static int iosTouch_InWheelSlice(CGPoint p, CGFloat deg, CGFloat pad)
 		wheelTitle.textColor = grey;
 		wheelHint.text = @"lift to cancel";
 	} else {
-		title = curSlice >= 0 ? [NSString stringWithUTF8String:iosTouch_aWheel[curSlice].name] : @"WEAPONS";
+		title = curSlice >= 0 ? iosTouch_String(iosTouch_aWheel[curSlice].name) : @"WEAPONS";
 		wheelTitle.textColor = curSlice >= 0 ? iosTouch_WheelColour(curSlice, 1.0) : UIColor.whiteColor;
 		wheelHint.text = iosTouch_bWheelTapMode ? @"tap a weapon" : @"slide toward a weapon";
 	}
@@ -3726,7 +3737,7 @@ static const int iosTouch_aCheatBits[IOSTOUCH_CHEAT_ROWS] = { IOSTOUCH_CHEAT_NOC
 		return cell;
 	}
 	const iosTouchLevel_t* l = &aLevels[indexPath.row];
-	cell.textLabel.text = [NSString stringWithFormat:@"%d. %s", (int)indexPath.row + 1, l->name];
+	cell.textLabel.text = [NSString stringWithFormat:@"%d. %@", (int)indexPath.row + 1, iosTouch_String(l->name)];
 	cell.detailTextLabel.text = [NSString stringWithUTF8String:l->path];
 	cell.accessoryType = UITableViewCellAccessoryNone;
 	return cell;
