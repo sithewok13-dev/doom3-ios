@@ -1611,6 +1611,15 @@ void idSessionLocal::ExecuteMapChange( bool noFadeWipe ) {
 		soundSystem->BeginLevelLoad();
 	}
 
+	// free the previous level's loading gui. The maps' loading guis are menu
+	// guis, which the gui manager never frees by itself, and it reloads all
+	// its guis at every level load: each level visited kept its loading gui,
+	// and that kept its splash image (1.3 MB) loaded for the rest of the session
+	if ( guiLoading ) {
+		uiManager->DeAlloc( guiLoading );
+		guiLoading = NULL;
+	}
+
 	uiManager->BeginLevelLoad();
 	uiManager->Reload( true );
 
