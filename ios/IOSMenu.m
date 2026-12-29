@@ -136,6 +136,19 @@ static UIImage* IOSMenu_LoadTGA(NSString* path)
 	return image;
 }
 
+// Text from the engine, as a string that is never nil: UTF-8, else
+// ISO-8859-1, the engine's own encoding (a save named with an accented
+// letter, typed, which the engine keeps as Latin-1; a translated game's
+// level names; a mod's description.txt). stringWithUTF8String: gives nil
+// for those, and a nil title throws in the button's attributed string.
+static NSString* IOSMenu_String(const char* s)
+{
+	if (!s) return @"";
+	NSString* str = [NSString stringWithUTF8String:s];
+	if (!str) str = [NSString stringWithCString:s encoding:NSISOLatin1StringEncoding];
+	return str ?: @"";
+}
+
 static NSString* IOSMenu_When(long long t)
 {
 	NSDate* date = [NSDate dateWithTimeIntervalSince1970:(NSTimeInterval)t];
@@ -666,7 +679,7 @@ static UIButton* IOSGamePicker_Card(NSString* name, NSString* detail, BOOL bNow)
 		NSMutableAttributedString* t = [[NSMutableAttributedString alloc] initWithString:@"CONTINUE\n" attributes:@{
 			NSFontAttributeName: [UIFont systemFontOfSize:16 weight:UIFontWeightHeavy],
 			NSForegroundColorAttributeName: IOSMenu_Orange(1.0), NSKernAttributeName: @2.0 }];
-		NSString* line = [NSString stringWithFormat:@"%s\n%@", s->level[0] ? s->level : s->title, IOSMenu_When(s->time)];
+		NSString* line = [NSString stringWithFormat:@"%@\n%@", IOSMenu_String(s->level[0] ? s->level : s->title), IOSMenu_When(s->time)];
 		[t appendAttributedString:[[NSAttributedString alloc] initWithString:line attributes:@{
 			NSFontAttributeName: [UIFont systemFontOfSize:12 weight:UIFontWeightMedium],
 			NSForegroundColorAttributeName: [UIColor colorWithWhite:1.0 alpha:0.75] }]];
@@ -789,8 +802,8 @@ static UIButton* IOSGamePicker_Card(NSString* name, NSString* detail, BOOL bNow)
 		if (numSaves == 0) [self addHeading:@"NO SAVED GAMES YET"];
 		for (int i = 0; i < numSaves; i++) {
 			const iosMenuSave_t* s = &aSaves[i];
-			NSString* file = [NSString stringWithUTF8String:s->file];
-			NSString* t = [[NSString stringWithUTF8String:(s->level[0] ? s->level : s->title)] uppercaseString];
+			NSString* file = IOSMenu_String(s->file);
+			NSString* t = [IOSMenu_String(s->level[0] ? s->level : s->title) uppercaseString];
 			[self addButton:t detail:IOSMenu_When(s->time) action:^{ IOS_MenuLoadGame(file.UTF8String); }];
 		}
 		[self addBack];
@@ -803,8 +816,8 @@ static UIButton* IOSGamePicker_Card(NSString* name, NSString* detail, BOOL bNow)
 		int current = 0;
 		int num = IOS_MenuMods(aMods, IOS_MENU_MAX_MODS, &current);
 		for (int i = 0; i < num; i++) {
-			NSString* dir = [NSString stringWithUTF8String:aMods[i].dir];
-			NSString* t = [[NSString stringWithUTF8String:aMods[i].title] uppercaseString];
+			NSString* dir = IOSMenu_String(aMods[i].dir);
+			NSString* t = [IOSMenu_String(aMods[i].title) uppercaseString];
 			[self addButton:t detail:(i == current ? @"Playing now" : nil) action:^{
 				if (i != current) IOS_MenuSwitchGame(dir.UTF8String);
 			}];
