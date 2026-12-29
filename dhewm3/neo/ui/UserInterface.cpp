@@ -90,7 +90,11 @@ void idUserInterfaceManagerLocal::SetSize( float width, float height ) {
 void idUserInterfaceManagerLocal::BeginLevelLoad() {
 	int c = guis.Num();
 	for ( int i = 0; i < c; i++ ) {
-		if ( (guis[ i ]->GetDesktop()->GetFlags() & WIN_MENUGUI) == 0 ) {
+		// menu guis are kept across levels (the session's menus, loading guis,
+		// the player's PDA), but not a copy of one made for one level: an
+		// entity with guis/pda.gui as its screen (comm1, delta3, cpuboss and
+		// seven d3xp maps) left a 580 kB PDA behind at every load
+		if ( (guis[ i ]->GetDesktop()->GetFlags() & WIN_MENUGUI) == 0 || guis[ i ]->levelOnly ) {
 			guis[ i ]->ClearRefs();
 			/*
 			delete guis[ i ];
@@ -200,6 +204,9 @@ idUserInterface *idUserInterfaceManagerLocal::FindGui( const char *qpath, bool a
 			if ( !forceNOTUnique && ( needUnique || guis[i]->IsInteractive() ) ) {
 				break;
 			}
+			if ( forceNOTUnique ) {
+				guis[i]->levelOnly = false;	// now also kept by someone across levels
+			}
 			guis[i]->AddRef();
 			return guis[i];
 		}
@@ -209,6 +216,7 @@ idUserInterface *idUserInterfaceManagerLocal::FindGui( const char *qpath, bool a
 		idUserInterface *gui = Alloc();
 		if ( gui->InitFromFile( qpath ) ) {
 			gui->SetUniqued( forceNOTUnique ? false : needUnique );
+			static_cast<idUserInterfaceLocal *>( gui )->levelOnly = !forceNOTUnique;
 			return gui;
 		} else {
 			delete gui;
@@ -250,6 +258,7 @@ idUserInterfaceLocal::idUserInterfaceLocal() {
 	active = false;
 	interactive = false;
 	uniqued = false;
+	levelOnly = false;
 	bindHandler = NULL;
 	//so the reg eval in gui parsing doesn't get bogus values
 	time = 0;

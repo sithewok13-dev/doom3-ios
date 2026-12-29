@@ -86,6 +86,9 @@ public:
 	void						SetTime( int _time ) { time = _time; }
 
 	void						ClearRefs() { refs = 0; }
+	// made for one level (an entity, a material or a loaded save), so freed by
+	// the level purge even if its file is a menu gui
+	bool						levelOnly;
 	void						AddRef() { refs++; }
 	int							GetRefs() { return refs; }
 
