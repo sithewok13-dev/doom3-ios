@@ -261,10 +261,17 @@ def weapons(g):
     12 is the PDA), then back to the pistol"""
     have = []
     bind_slots(g)
+    prev = None
     for i in range(12):
-        g.press(SLOTKEYS[i])
-        g.pump(0.8)
-        w = g.script("$player1.getCurrentWeapon()", 0.3)
+        # (a press the weapon didn't change for, tried twice more: a level
+        # can hold the weapon for a moment, as monorail's start does)
+        for t in range(3):
+            g.press(SLOTKEYS[i])
+            g.pump(0.8 + 0.6 * t)
+            w = g.script("$player1.getCurrentWeapon()", 0.3)
+            if w != prev:
+                break
+        prev = w
         if w and w.startswith("weapon_") and w not in have:
             have.append(w)
     g.press(SLOTKEYS[1]); g.pump(0.8)
@@ -341,14 +348,44 @@ def exits(g, a, rep):
         g.send("god"); g.send("notarget")
         after = settled_weapons(g)
         lost = [w for w in before if w not in after]
-        rep(nxt, "inventory", not lost, "%d weapons before, %d after%s" % (len(before), len(after),
-                                                                            ("; lost " + " ".join(lost)) if lost else ""))
+        nents = map_entities(a.data, a.game, nxt)
+        world = next((e for e in nents if e.get("classname") == "worldspawn"), {})
+        # the level's own: weapons off (mc_underground), or taken at the
+        # start (hell1, delta5: target_removeweapons)
+        meant = ("no_Weapons" if world.get("no_Weapons") == "1" else
+                 "target_removeweapons" if any(e.get("classname") == "target_removeweapons" for e in nents) else "")
+        rep(nxt, "inventory", not lost or meant, "%d weapons before, %d after%s%s" % (
+            len(before), len(after), ("; lost " + " ".join(lost)) if lost else "",
+            " (the level has %s: meant)" % meant if meant and lost else ""))
+
+
+def viewpos(g):
+    """the player's position (getviewpos: no script, which a save would
+    then hold, see saves)"""
+    for l in g.run("getviewpos", 30):
+        mm = re.match(r"\(([-\d.]+) ([-\d.]+) ([-\d.]+)\)", l.strip())
+        if mm:
+            return tuple(float(x) for x in mm.groups())
+    return None
+
+
+def near(p, q, d=16.0):
+    return p is not None and q is not None and sum((x - y) ** 2 for x, y in zip(p, q)) ** 0.5 < d
+
+
+def fmt(p):
+    return "(%s)" % " ".join("%.0f" % x for x in p) if p else "?"
 
 
 def saves(g, a, rep):
+    """(no console script in a level before its save: the script command's
+    code goes into the level's program, the save lists it as a file called
+    "console", and loading the save then fails on it, as in the original
+    game)"""
     order = ORDER[a.game or "base"]
     maps = a.maps.split(",") if a.maps else order[:3]
     first, rest = maps[0], maps[1:]
+    savedir = os.path.join(g.out, "save", a.game or "base", "savegames")
     if not g.load_map(first):
         rep(first, "load", False, "")
         return
@@ -370,27 +407,61 @@ def saves(g, a, rep):
         if not g.load_map(m):
             continue
         g.send("god"); g.pump(2)
-        g.send("teleport " + pick_far(g)); g.pump(1)
-        pos0 = g.script("$player1.getWorldOrigin()", 0.3)
+        g.send("teleport " + pick_far(g)); g.pump(1.5)
+        pos0 = viewpos(g)
         g.run("savegame quick")
-        g.send("noclip"); g.send("teleport " + pick_far(g, 1)); g.pump(1); g.send("noclip")
-        pos1 = g.script("$player1.getWorldOrigin()", 0.3)
+        g.send("teleport " + pick_far(g, 1)); g.pump(1.5)
+        pos1 = viewpos(g)
         g.lines.clear()
         g.send("loadgame quick")
         ok = g.mark("quick", 300)
         g.pump(2)
-        pos2 = g.script("$player1.getWorldOrigin()", 0.3)
+        pos2 = viewpos(g)
         errs = errors_since(g, 0)
-        rep(m, "quickload", ok and not errs and pos2 == pos0 and pos1 != pos0,
-            "saved at %s, moved to %s, back at %s%s" % (pos0, pos1, pos2, ("; " + errs[0]) if errs else ""))
+        rep(m, "quickload", ok and not errs and near(pos2, pos0) and not near(pos1, pos0),
+            "saved at %s, moved to %s, back at %s%s" % (fmt(pos0), fmt(pos1), fmt(pos2), ("; " + errs[0]) if errs else ""))
         # the same save, twice in a row
         g.lines.clear()
         g.send("loadgame quick"); g.mark("quick2", 300)
         g.send("loadgame quick"); ok = g.mark("quick3", 300)
         g.pump(2)
-        pos3 = g.script("$player1.getWorldOrigin()", 0.3)
+        pos3 = viewpos(g)
         errs = errors_since(g, 0)
-        rep(m, "quickload-twice", ok and not errs and pos3 == pos0, "back at %s%s" % (pos3, ("; " + errs[0]) if errs else ""))
+        rep(m, "quickload-twice", ok and not errs and near(pos3, pos0), "back at %s%s" % (fmt(pos3), ("; " + errs[0]) if errs else ""))
+        # a save that fails to load (one with console script in it, which
+        # fails before any of the level is restored): then the level must
+        # start as any other, not go on restoring that save
+        g.send('script "sys.println( 1 )"'); g.pump(0.5)
+        g.run("savegame scripted")
+        g.lines.clear()
+        g.send("loadgame scripted"); g.mark("scripted", 300)
+        g.pump(2)
+        failed = errors_since(g, 0)
+        started = g.load_map(m)
+        stale = [l for l in g.lines if "Game Map Init SaveGame" in l]
+        g.pump(2)
+        alive = g.alive()
+        rep(m, "after-failed-load", bool(failed) and started and not stale and alive,
+            "the failing save: %s; then map %s: %s%s" % (failed[0] if failed else "NO error",
+                                                       m, "loaded" if started else "NOT loaded",
+                                                       ", restoring the failed save again" if stale else ""))
+        if not alive:
+            return
+    # last (it can end the engine): a save cut in half
+    qs = sorted((os.path.join(savedir, f) for f in os.listdir(savedir) if f.startswith("QuickSave") and f.endswith(".save")),
+                key=os.path.getmtime) if os.path.isdir(savedir) else []
+    if qs:
+        data = open(qs[-1], "rb").read()
+        open(os.path.join(savedir, "cut.save"), "wb").write(data[:len(data) // 2])
+        g.lines.clear()
+        g.send("loadgame cut"); g.mark("cut", 300)
+        g.pump(3)
+        failed = errors_since(g, 0)
+        alive = g.alive()
+        if alive:
+            alive = g.load_map(rest[-1] if rest else first)
+        rep("-", "cut-save", alive, "a save cut in half: %s; engine %s" % (
+            failed[0] if failed else "no error", "running, next map loaded" if alive else "ENDED %s" % g.p.poll()))
 
 
 _far = {}
@@ -400,7 +471,7 @@ def pick_far(g, k=0):
     """an entity well into the level, to stand at"""
     lines = g.run("listEntities")
     names = [re.match(r"\s*\d+:\s+\S+\s+\S+\s+(\S+)", l).group(1) for l in lines
-             if re.match(r"\s*\d+:\s+(idLight|idPlayerStart|idPathCorner|idTarget\w*)\s", l)]
+             if re.match(r"\s*\d+:\s+\S+\s+(idLight|idPlayerStart|idPathCorner|idTarget\w*)\s", l)]
     if not names:
         return "player1"
     return names[(len(names) // 3 + k * len(names) // 3) % len(names)]
