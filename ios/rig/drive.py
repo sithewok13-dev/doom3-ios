@@ -61,7 +61,11 @@ def pump(t):
                 s = ln.decode("utf-8", "replace")
                 log.write(s + "\n")
                 lines.append(s)
-                if re.search(r"ERROR|Error:|WARNING: .*(leak|overflow)|Segmentation|AddressSanitizer", s):
+                # (a player killed on the tour, which god mode doesn't stop
+                # everywhere, leaves no level to save: the load after is
+                # then the previous level's save)
+                if re.search(r"ERROR|Error:|WARNING: .*(leak|overflow)|Segmentation|AddressSanitizer|"
+                             r"You must be alive|Not playing a game|Couldn't open savegame", s):
                     events.write(s + "\n"); events.flush()
 
 def send(cmd):
