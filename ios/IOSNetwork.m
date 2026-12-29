@@ -67,6 +67,46 @@ void IOSNet_Advertise(int port, const char* name)
 	DNSServiceSetDispatchQueue(iosNet_registerRef, dispatch_get_main_queue());
 }
 
+// The lookups under way (a game's resolve, then its address), each given up
+// after IOSNET_LOOKUP_SEC: one that never answers (the game gone meanwhile)
+// is released then, not kept open for good. Each has a number, so a timer
+// can't release a later lookup that got the same ref. All on the main queue,
+// as the callbacks are.
+#define IOSNET_LOOKUP_SEC 10
+#define IOSNET_MAX_LOOKUPS 32
+static struct { DNSServiceRef ref; unsigned id; } iosNet_aLookups[IOSNET_MAX_LOOKUPS];
+static unsigned iosNet_lookupId;
+
+// ends the lookup: released, if it is still under way (id 0: whichever it is)
+static void iosNet_EndLookup(DNSServiceRef ref, unsigned id)
+{
+	for (int i = 0; i < IOSNET_MAX_LOOKUPS; i++) {
+		if (iosNet_aLookups[i].ref == ref && ref && (id == 0 || iosNet_aLookups[i].id == id)) {
+			iosNet_aLookups[i].ref = NULL;
+			DNSServiceRefDeallocate(ref);
+			return;
+		}
+	}
+}
+
+// a lookup started: on the main queue, timed; none free: given up at once
+static void iosNet_StartLookup(DNSServiceRef ref)
+{
+	for (int i = 0; i < IOSNET_MAX_LOOKUPS; i++) {
+		if (iosNet_aLookups[i].ref) continue;
+		if (++iosNet_lookupId == 0) iosNet_lookupId = 1;	// (never 0: 0 means any)
+		unsigned id = iosNet_lookupId;
+		iosNet_aLookups[i].ref = ref;
+		iosNet_aLookups[i].id = id;
+		DNSServiceSetDispatchQueue(ref, dispatch_get_main_queue());
+		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)IOSNET_LOOKUP_SEC * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+			iosNet_EndLookup(ref, id);
+		});
+		return;
+	}
+	DNSServiceRefDeallocate(ref);
+}
+
 // A game's address found (resolve, then its IPv4 address): kept, once
 static void iosNet_AddServer(const char* address)
 {
@@ -89,7 +129,7 @@ static void iosNet_GotAddress(DNSServiceRef ref, DNSServiceFlags flags, uint32_t
 			iosNet_AddServer(address);
 		}
 	}
-	if (!(flags & kDNSServiceFlagsMoreComing)) DNSServiceRefDeallocate(ref);
+	if (!(flags & kDNSServiceFlagsMoreComing)) iosNet_EndLookup(ref, 0);
 }
 
 static void iosNet_Resolved(DNSServiceRef ref, DNSServiceFlags flags, uint32_t iface, DNSServiceErrorType err,
@@ -100,10 +140,10 @@ static void iosNet_Resolved(DNSServiceRef ref, DNSServiceFlags flags, uint32_t i
 		DNSServiceRef addrRef = NULL;
 		if (DNSServiceGetAddrInfo(&addrRef, 0, iface, kDNSServiceProtocol_IPv4, host, iosNet_GotAddress,
 								  (void*)(intptr_t)ntohs(port)) == kDNSServiceErr_NoError) {
-			DNSServiceSetDispatchQueue(addrRef, dispatch_get_main_queue());
+			iosNet_StartLookup(addrRef);
 		}
 	}
-	DNSServiceRefDeallocate(ref);
+	iosNet_EndLookup(ref, 0);
 }
 
 static void iosNet_Browsed(DNSServiceRef ref, DNSServiceFlags flags, uint32_t iface, DNSServiceErrorType err,
@@ -112,7 +152,7 @@ static void iosNet_Browsed(DNSServiceRef ref, DNSServiceFlags flags, uint32_t if
 	if (err != kDNSServiceErr_NoError || !(flags & kDNSServiceFlagsAdd)) return;
 	DNSServiceRef resolveRef = NULL;
 	if (DNSServiceResolve(&resolveRef, 0, iface, name, type, domain, iosNet_Resolved, NULL) == kDNSServiceErr_NoError) {
-		DNSServiceSetDispatchQueue(resolveRef, dispatch_get_main_queue());
+		iosNet_StartLookup(resolveRef);
 	}
 }
 
