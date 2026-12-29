@@ -149,6 +149,14 @@ static NSString* IOSMenu_String(const char* s)
 	return str ?: @"";
 }
 
+// A name to hand back to the engine (a save's file, a mod's folder), kept
+// as its own bytes with the 0 at its end: decoded and encoded again, a
+// Latin-1 name would come back as other bytes
+static NSData* IOSMenu_Bytes(const char* s)
+{
+	return [NSData dataWithBytes:s length:strlen(s) + 1];
+}
+
 static NSString* IOSMenu_When(long long t)
 {
 	NSDate* date = [NSDate dateWithTimeIntervalSince1970:(NSTimeInterval)t];
@@ -802,9 +810,11 @@ static UIButton* IOSGamePicker_Card(NSString* name, NSString* detail, BOOL bNow)
 		if (numSaves == 0) [self addHeading:@"NO SAVED GAMES YET"];
 		for (int i = 0; i < numSaves; i++) {
 			const iosMenuSave_t* s = &aSaves[i];
-			NSString* file = IOSMenu_String(s->file);
+			// (the file as the engine named it, byte for byte: shown text only
+			// goes through IOSMenu_String)
+			NSData* file = IOSMenu_Bytes(s->file);
 			NSString* t = [IOSMenu_String(s->level[0] ? s->level : s->title) uppercaseString];
-			[self addButton:t detail:IOSMenu_When(s->time) action:^{ IOS_MenuLoadGame(file.UTF8String); }];
+			[self addButton:t detail:IOSMenu_When(s->time) action:^{ IOS_MenuLoadGame(file.bytes); }];
 		}
 		[self addBack];
 		break;
@@ -816,10 +826,10 @@ static UIButton* IOSGamePicker_Card(NSString* name, NSString* detail, BOOL bNow)
 		int current = 0;
 		int num = IOS_MenuMods(aMods, IOS_MENU_MAX_MODS, &current);
 		for (int i = 0; i < num; i++) {
-			NSString* dir = IOSMenu_String(aMods[i].dir);
+			NSData* dir = IOSMenu_Bytes(aMods[i].dir);
 			NSString* t = [IOSMenu_String(aMods[i].title) uppercaseString];
 			[self addButton:t detail:(i == current ? @"Playing now" : nil) action:^{
-				if (i != current) IOS_MenuSwitchGame(dir.UTF8String);
+				if (i != current) IOS_MenuSwitchGame(dir.bytes);
 			}];
 		}
 		[self addBack];
