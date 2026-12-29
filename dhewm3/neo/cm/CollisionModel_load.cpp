@@ -299,7 +299,11 @@ idCollisionModelManagerLocal::FreePolygon
 void idCollisionModelManagerLocal::FreePolygon( cm_model_t *model, cm_polygon_t *poly ) {
 	model->numPolygons--;
 	model->polygonMemory -= sizeof( cm_polygon_t ) + ( poly->numEdges - 1 ) * sizeof( poly->edges[0] );
-	if ( model->polygonBlock == NULL ) {
+	// a polygon is in the model's block, freed with it, or on its own: the
+	// block's size comes from the .cm file, worked out for 32-bit structs,
+	// so on 64-bit builds it runs out and the rest are allocated one by one
+	// (AllocPolygon); those were never freed, leaking at every map load
+	if ( model->polygonBlock == NULL || (byte *) poly < (byte *) ( model->polygonBlock + 1 ) || (byte *) poly >= model->polygonBlock->next ) {
 		Mem_Free( poly );
 	}
 }
@@ -312,7 +316,8 @@ idCollisionModelManagerLocal::FreeBrush
 void idCollisionModelManagerLocal::FreeBrush( cm_model_t *model, cm_brush_t *brush ) {
 	model->numBrushes--;
 	model->brushMemory -= sizeof( cm_brush_t ) + ( brush->numPlanes - 1 ) * sizeof( brush->planes[0] );
-	if ( model->brushBlock == NULL ) {
+	// as FreePolygon: one not in the block was allocated on its own
+	if ( model->brushBlock == NULL || (byte *) brush < (byte *) ( model->brushBlock + 1 ) || (byte *) brush >= model->brushBlock->next ) {
 		Mem_Free( brush );
 	}
 }
