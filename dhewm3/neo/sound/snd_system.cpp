@@ -203,6 +203,49 @@ void ListSounds_f( const idCmdArgs &args ) {
 
 /*
 ===============
+SoundStats_f
+
+One line on what the sound system holds now: OpenAL sources in use (and
+looping), emitters in the world, channels playing. For finding things that
+pile up over a long session
+===============
+*/
+static void SoundStats_f( const idCmdArgs &args ) {
+	int srcUsed = 0, srcLoop = 0;
+	for ( int i = 0; i < soundSystemLocal.openalSourceCount; i++ ) {
+		if ( soundSystemLocal.openalSources[i].inUse ) {
+			srcUsed++;
+			if ( soundSystemLocal.openalSources[i].looping ) {
+				srcLoop++;
+			}
+		}
+	}
+	int emitters = 0, alive = 0, playing = 0, chans = 0;
+	const idSoundWorldLocal *sw = soundSystemLocal.currentSoundWorld;
+	if ( sw ) {
+		emitters = sw->emitters.Num();
+		for ( int i = 0; i < sw->emitters.Num(); i++ ) {
+			const idSoundEmitterLocal *e = sw->emitters[i];
+			if ( !e || e->removeStatus != REMOVE_STATUS_ALIVE ) {
+				continue;
+			}
+			alive++;
+			if ( e->playing ) {
+				playing++;
+			}
+			for ( int j = 0; j < SOUND_MAX_CHANNELS; j++ ) {
+				if ( e->channels[j].triggerState ) {
+					chans++;
+				}
+			}
+		}
+	}
+	common->Printf( "soundStats: %d of %d sources in use (%d looping), %d emitters (%d alive, %d playing), %d channels\n",
+		srcUsed, soundSystemLocal.openalSourceCount, srcLoop, emitters, alive, playing, chans );
+}
+
+/*
+===============
 ListSoundDecoders_f
 ===============
 */
@@ -550,6 +593,7 @@ void idSoundSystemLocal::Init() {
 	}
 
 	cmdSystem->AddCommand( "listSounds", ListSounds_f, CMD_FL_SOUND, "lists all sounds" );
+	cmdSystem->AddCommand( "soundStats", SoundStats_f, CMD_FL_SOUND, "OpenAL sources, emitters and channels in use" );
 	cmdSystem->AddCommand( "listSoundDecoders", ListSoundDecoders_f, CMD_FL_SOUND, "list active sound decoders" );
 	cmdSystem->AddCommand( "reloadSounds", SoundReloadSounds_f, CMD_FL_SOUND|CMD_FL_CHEAT, "reloads all sounds" );
 	cmdSystem->AddCommand( "testSound", TestSound_f, CMD_FL_SOUND | CMD_FL_CHEAT, "tests a sound", idCmdSystem::ArgCompletion_SoundName );
