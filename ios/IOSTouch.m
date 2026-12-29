@@ -3050,7 +3050,7 @@ static const int iosTouch_aCheatBits[IOSTOUCH_CHEAT_ROWS] = { IOSTOUCH_CHEAT_NOC
 - (void)cheatRowTapped:(UIButton*)row
 {
 	int i = (int)row.tag - 101;
-	if (!iosTouch_bCheatMenuOpen || i < 0 || i >= 4) return;
+	if (!iosTouch_bCheatMenuOpen || i < 0 || i >= IOSTOUCH_CHEAT_ROWS) return;
 	int bit = iosTouch_aCheatBits[i];
 	IOS_SetCheatExtra(bit, !(IOS_CheatExtras() & bit));
 	[tick selectionChanged];
