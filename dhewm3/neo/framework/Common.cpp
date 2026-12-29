@@ -65,6 +65,9 @@ If you have questions concerning this license or the applicable additional terms
 #endif
 
 #include "GameCallbacks_local.h"
+#if defined( __GLIBC__ )
+#include <malloc.h>
+#endif
 #include "Session_local.h" // DG: For FT_IsDemo/isDemo() hack
 
 #define	MAX_PRINT_MSG_SIZE	4096
@@ -1293,6 +1296,15 @@ static void PrintMemInfo_f( const idCmdArgs &args ) {
 	mi.assetTotals += mi.soundAssetsTotal;
 
 	common->Printf( " Used asset memory: %s bytes\n", idStr::FormatNumber( mi.assetTotals ).c_str() );
+
+#if defined( __GLIBC__ ) && ( __GLIBC__ > 2 || ( __GLIBC__ == 2 && __GLIBC_MINOR__ >= 33 ) )
+	{
+		// what the C heap holds, to tell memory in use from the heap's free pages
+		struct mallinfo2 m = mallinfo2();
+		common->Printf( " malloc in use: %zu kB, free in the heap: %zu kB, mmapped: %zu kB\n",
+			( m.uordblks + m.hblkhd ) >> 10, m.fordblks >> 10, m.hblkhd >> 10 );
+	}
+#endif
 
 	// write overview file
 	idFile *f;
