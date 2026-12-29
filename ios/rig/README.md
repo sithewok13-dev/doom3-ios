@@ -66,6 +66,13 @@ load (the player back where they saved), the same save loaded twice.
 `features`: god, notarget, noclip, give all, each weapon slot, next and
 previous weapon, reload, the flashlight (whatever F is bound to, as the
 app's button), timescale 0.5 (slow motion), the photo, the PDA.
+`walk` (a build with `-DCMAKE_CXX_FLAGS=-DD3_RIG_BOT`, which the iOS build
+never has: `game/RigBot.h`): the player walks from the level's start to one
+entity after another along the level's AAS, by its own usercmds only
+(forward, turn, jump), so doors, triggers and physics treat it as a player.
+Most of a level is behind doors its scripts unlock: those goals are "no
+path" and skipped; "stuck" is a place the walk couldn't get past (the walk
+is simple: it doesn't fight, use lifts or solve anything).
 Keys go in as a player's would (`xdotool`, installed with
 `apt-get install -y xdotool`), through the game's bindings to the impulses
 the touch controls send; values come back through the console's `script`
