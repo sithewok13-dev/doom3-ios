@@ -1242,6 +1242,7 @@ idPlayer::idPlayer() {
 
 	hud						= NULL;
 	objectiveSystem			= NULL;
+	objectiveSystemOwned	= false;
 	objectiveSystemOpen		= false;
 
 #ifdef _D3XP
@@ -2003,6 +2004,13 @@ Release any resources used by the player.
 idPlayer::~idPlayer() {
 	delete weapon.GetEntity();
 	weapon = NULL;
+	// loading a save gives the player its own copy of the PDA gui. Kept, a
+	// PDA (about 580 kB) piled up at every save loaded, for the whole session
+	// (it's a menu gui, which the gui manager never frees by itself)
+	if ( objectiveSystemOwned ) {
+		uiManager->DeAlloc( objectiveSystem );
+	}
+	objectiveSystem = NULL;
 #ifdef CTF
 	if ( enviroSuitLight.IsValid() ) {
 		enviroSuitLight.GetEntity()->ProcessEvent( &EV_Remove );
@@ -2307,6 +2315,7 @@ void idPlayer::Restore( idRestoreGame *savefile ) {
 
 	savefile->ReadUserInterface( hud );
 	savefile->ReadUserInterface( objectiveSystem );
+	objectiveSystemOwned = ( objectiveSystem != NULL );
 	savefile->ReadBool( objectiveSystemOpen );
 
 	savefile->ReadInt( weapon_soulcube );
