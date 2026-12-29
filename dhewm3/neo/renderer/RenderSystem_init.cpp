@@ -1881,6 +1881,8 @@ idRenderSystemLocal::EndLevelLoad
 void idRenderSystemLocal::EndLevelLoad( void ) {
 	renderModelManager->EndLevelLoad();
 	globalImages->EndLevelLoad();
+	// the previous level's geometry, in buffers of now free vertex cache headers
+	vertexCache.ReleaseFreeStorage();
 	if ( r_forceLoadImages.GetBool() ) {
 		RB_ShowImages();
 	}

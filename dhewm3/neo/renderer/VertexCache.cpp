@@ -83,27 +83,6 @@ void idVertexCache::ActuallyFree( vertCache_t *block ) {
 	}
 	block->tag = TAG_FREE;		// mark as free
 
-	// give the buffer's storage back: a free header kept the data of whatever
-	// used it last, so GL memory stayed at the most this cache ever held (the
-	// geometry of every interaction seen, the previous level's included)
-	// until the header happened to be reused
-	if ( block->glSize > 0 ) {
-		if ( block->indexBuffer ) {
-			if ( block->vbo != currentBoundVBO_Index ) {
-				qglBindBuffer( GL_ELEMENT_ARRAY_BUFFER, block->vbo );
-				currentBoundVBO_Index = block->vbo;
-			}
-			qglBufferData( GL_ELEMENT_ARRAY_BUFFER, 0, NULL, GL_STATIC_DRAW );
-		} else {
-			if ( block->vbo != currentBoundVBO ) {
-				qglBindBuffer( GL_ARRAY_BUFFER, block->vbo );
-				currentBoundVBO = block->vbo;
-			}
-			qglBufferData( GL_ARRAY_BUFFER, 0, NULL, GL_STATIC_DRAW );
-		}
-		block->glSize = 0;
-	}
-
 	// unlink stick it back on the free list
 	block->next->prev = block->prev;
 	block->prev->next = block->next;
@@ -123,6 +102,43 @@ void idVertexCache::ActuallyFree( vertCache_t *block ) {
 
 	block->next->prev = block;
 	block->prev->next = block;
+}
+
+/*
+==============
+idVertexCache::ReleaseFreeStorage
+
+A free header's GL buffer keeps the data of whatever used it last until
+the header is used again, so the GPU memory this cache holds only ever
+grew to the most it had needed: every interaction seen in a level, still
+held after the next level loaded. This empties the buffers of all free
+headers. Done at level load and purge, not at every free: in a fight
+hundreds of headers are freed and reused each frame.
+==============
+*/
+void idVertexCache::ReleaseFreeStorage() {
+	vertCache_t *lists[2] = { &freeStaticHeaders, &freeStaticIndexHeaders };
+	for ( int l = 0; l < 2; l++ ) {
+		for ( vertCache_t *block = lists[l]->next; block != lists[l]; block = block->next ) {
+			if ( block->glSize <= 0 ) {
+				continue;
+			}
+			if ( block->indexBuffer ) {
+				if ( block->vbo != currentBoundVBO_Index ) {
+					qglBindBuffer( GL_ELEMENT_ARRAY_BUFFER, block->vbo );
+					currentBoundVBO_Index = block->vbo;
+				}
+				qglBufferData( GL_ELEMENT_ARRAY_BUFFER, 0, NULL, GL_STATIC_DRAW );
+			} else {
+				if ( block->vbo != currentBoundVBO ) {
+					qglBindBuffer( GL_ARRAY_BUFFER, block->vbo );
+					currentBoundVBO = block->vbo;
+				}
+				qglBufferData( GL_ARRAY_BUFFER, 0, NULL, GL_STATIC_DRAW );
+			}
+			block->glSize = 0;
+		}
+	}
 }
 
 /*
@@ -235,6 +251,7 @@ void idVertexCache::PurgeAll() {
   while( staticIndexHeaders.next != &staticIndexHeaders ) {
     ActuallyFree( staticIndexHeaders.next );
   }
+	ReleaseFreeStorage();
 
   currentBoundVBO = -1;
   currentBoundVBO_Index = -1;

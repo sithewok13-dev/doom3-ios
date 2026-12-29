@@ -64,6 +64,9 @@ public:
   // the cached data is no longer valid
   void PurgeAll();
 
+  // empties the GL buffers of free headers (they keep their last data)
+  void ReleaseFreeStorage();
+
   // after GL code outside the vertex cache bound buffers of its own
   void ForgetBoundBuffers() { currentBoundVBO = -1; currentBoundVBO_Index = -1; }
 
