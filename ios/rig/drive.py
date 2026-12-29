@@ -16,6 +16,7 @@ ap.add_argument("--maps", default="")
 ap.add_argument("--tele", type=int, default=40, help="entities visited per map")
 ap.add_argument("--dwell", type=float, default=0.6, help="seconds at each entity")
 ap.add_argument("--timeout", type=float, default=600)
+ap.add_argument("--noclip", action="store_true", help="tour in noclip (kill volumes then don't touch the player)")
 a = ap.parse_args()
 
 BASE = ("mars_city1 mc_underground mars_city2 admin alphalabs1 alphalabs2 alphalabs3 "
@@ -61,7 +62,11 @@ def pump(t):
                 s = ln.decode("utf-8", "replace")
                 log.write(s + "\n")
                 lines.append(s)
-                if re.search(r"ERROR|Error:|WARNING: .*(leak|overflow)|Segmentation|AddressSanitizer", s):
+                # (a player killed on the tour, which god mode doesn't stop
+                # everywhere, leaves no level to save: the load after is
+                # then the previous level's save)
+                if re.search(r"ERROR|Error:|WARNING: .*(leak|overflow)|Segmentation|AddressSanitizer|"
+                             r"You must be alive|Not playing a game|Couldn't open savegame", s):
                     events.write(s + "\n"); events.flush()
 
 def send(cmd):
@@ -120,6 +125,8 @@ for lap in range(1, a.laps + 1):
         if not wait_mark("load_" + m):
             continue
         send("god"); send("notarget")
+        if a.noclip:
+            send("noclip")
         pump(3)
         sample(lap, m, "loaded")
         lines.clear(); send("listEntities"); wait_mark("ents", 60)
@@ -129,7 +136,7 @@ for lap in range(1, a.laps + 1):
         for n in names[::step][:a.tele]:
             send("teleport " + n)
             pump(a.dwell)
-        send("notarget")
+        send("notarget")   # (noclip stays on through the save: off, the player can fall where the tour ended)
         sample(lap, m, "toured")
         send("screenshot"); pump(1)
         send("savegame rig"); wait_mark("save_" + m)

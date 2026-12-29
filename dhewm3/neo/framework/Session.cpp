@@ -412,6 +412,15 @@ called on errors and game exits
 void idSessionLocal::Stop() {
 	ClearWipe();
 
+	// a save whose loading ended in an error (which drops here) is done
+	// with: left open, the next map would go on restoring from it, and
+	// the game soon quit on what it read
+	if ( savegameFile ) {
+		fileSystem->CloseFile( savegameFile );
+		savegameFile = NULL;
+	}
+	loadingSaveGame = false;
+
 	// clear mapSpawned and demo playing flags
 	UnloadMap();
 
@@ -1924,6 +1933,43 @@ void idSessionLocal::ScrubSaveGameFileName( idStr &saveFileName ) const {
 
 /*
 ===============
+SaveFileDone
+
+A save file written under a temporary name (the name and .tmp) takes the
+real name only now, once it was closed with all its bytes on disk: an app
+killed while saving, or a full disk, leaves the old save as it was
+===============
+*/
+static bool SaveFileDone( const char *tmpPath, const char *path, int length ) {
+	idStr tmpOS = fileSystem->RelativePathToOSPath( tmpPath, "fs_savepath" );
+	idStr os = fileSystem->RelativePathToOSPath( path, "fs_savepath" );
+	FILE *f = fopen( tmpOS.c_str(), "rb" );
+	long onDisk = -1;
+	if ( f ) {
+		if ( fseek( f, 0, SEEK_END ) == 0 ) {
+			onDisk = ftell( f );
+		}
+		fclose( f );
+	}
+	if ( onDisk != length ) {
+		common->Warning( "Couldn't write all of '%s' (%ld of %d bytes): the old one is kept", path, onDisk, length );
+		fileSystem->RemoveFile( tmpPath );
+		return false;
+	}
+#ifdef _WIN32
+	remove( os.c_str() );	// (rename doesn't replace there)
+#endif
+	if ( rename( tmpOS.c_str(), os.c_str() ) != 0 ) {
+		common->Warning( "Couldn't rename '%s' to '%s'", tmpOS.c_str(), os.c_str() );
+		fileSystem->RemoveFile( tmpPath );
+		return false;
+	}
+	fileSystem->RemoveFile( tmpPath );	// (gone already: this clears the file system's list of the folder)
+	return true;
+}
+
+/*
+===============
 idSessionLocal::SaveGame
 ===============
 */
@@ -1977,8 +2023,9 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave, const char* 
 	descriptionFile = gameFile;
 	descriptionFile.SetFileExtension( ".txt" );
 
-	// Open savegame file
-	idFile *fileOut = fileSystem->OpenFileWrite( gameFile );
+	// Open savegame file (under a temporary name till it's all written)
+	idStr gameFileTmp = gameFile + ".tmp";
+	idFile *fileOut = fileSystem->OpenFileWrite( gameFileTmp );
 	if ( fileOut == NULL ) {
 		common->Warning( "Failed to open save file '%s'\n", gameFile.c_str() );
 		if ( pauseWorld ) {
@@ -2011,8 +2058,16 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave, const char* 
 	// let the game save its state
 	game->SaveGame( fileOut );
 
-	// close the sava game file
+	// close the sava game file, and give it its name if it's all there
+	int saveLength = fileOut->Tell();
 	fileSystem->CloseFile( fileOut );
+	if ( !SaveFileDone( gameFileTmp, gameFile, saveLength ) ) {
+		if ( pauseWorld ) {
+			soundSystem->SetPlayingSoundWorld( pauseWorld );
+			pauseWorld->UnPause();
+		}
+		return false;
+	}
 
 	// Write screenshot
 	if ( !autosave ) {
@@ -2024,7 +2079,8 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave, const char* 
 
 	// Write description, which is just a text file with
 	// the unclean save name on line 1, map name on line 2, screenshot on line 3
-	idFile *fileDesc = fileSystem->OpenFileWrite( descriptionFile );
+	idStr descriptionFileTmp = descriptionFile + ".tmp";
+	idFile *fileDesc = fileSystem->OpenFileWrite( descriptionFileTmp );
 	if ( fileDesc == NULL ) {
 		common->Warning( "Failed to open description file '%s'\n", descriptionFile.c_str() );
 		if ( pauseWorld ) {
@@ -2055,7 +2111,9 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave, const char* 
 		fileDesc->Printf( "\"\"\n" );
 	}
 
+	int descLength = fileDesc->Tell();
 	fileSystem->CloseFile( fileDesc );
+	SaveFileDone( descriptionFileTmp, descriptionFile, descLength );
 
 	if ( pauseWorld ) {
 		soundSystem->SetPlayingSoundWorld( pauseWorld );

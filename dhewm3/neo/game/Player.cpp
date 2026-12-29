@@ -37,6 +37,9 @@ If you have questions concerning this license or the applicable additional terms
 #include "ai/AI.h"
 #include "WorldSpawn.h"
 #include "Player.h"
+#ifdef D3_RIG_BOT
+#include "game/RigBot.h"	// the Linux test rig's walking player (never on iOS)
+#endif
 
 #ifdef D3_IOS
 #include "sys/ios/ios_game.h"
@@ -6242,6 +6245,12 @@ void idPlayer::Think( void ) {
 		SetViewAngles( spawnAngles );
 		oldFlags = usercmd.flags;
 	}
+
+#ifdef D3_RIG_BOT
+	if ( entityNumber == gameLocal.localClientNum ) {
+		RigBot_Drive( usercmd, physicsObj.GetOrigin(), deltaViewAngles );
+	}
+#endif
 
 	if ( objectiveSystemOpen || gameLocal.inCinematic || influenceActive ) {
 		if ( objectiveSystemOpen && AI_PAIN ) {
