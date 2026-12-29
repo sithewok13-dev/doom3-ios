@@ -268,7 +268,9 @@ void IOS_CheatReport( int god ) {
 }
 
 int IOS_CheatOn( void ) {
-	return Sys_Milliseconds() - gameReport.time < GAME_REPORT_MSEC && cheatGod;
+	// (held by the wheel, the cheat menu or a list, the game makes no report:
+	// the last one stands, or CHEAT's glow goes out while one is open)
+	return ( Sys_Milliseconds() - gameReport.time < GAME_REPORT_MSEC || IOS_GameHeld() ) && cheatGod;
 }
 
 /*
