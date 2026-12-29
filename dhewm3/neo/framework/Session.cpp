@@ -412,6 +412,15 @@ called on errors and game exits
 void idSessionLocal::Stop() {
 	ClearWipe();
 
+	// a save whose loading ended in an error (which drops here) is done
+	// with: left open, the next map would go on restoring from it, and
+	// the game soon quit on what it read
+	if ( savegameFile ) {
+		fileSystem->CloseFile( savegameFile );
+		savegameFile = NULL;
+	}
+	loadingSaveGame = false;
+
 	// clear mapSpawned and demo playing flags
 	UnloadMap();
 
