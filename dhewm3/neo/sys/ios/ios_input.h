@@ -42,6 +42,7 @@ bool	IOS_IntroOver( void );	// the intro videos as the game starts are over	// (
 class idUserInterface;
 void	IOS_ScrollGuiAt( idUserInterface *gui, float x, float y, float lines );
 void *	IOS_GuiTextField( idUserInterface *gui );
+void	IOS_EditClicked( void );	// (ui/EditWindow.cpp) a menu text field clicked (a tap on it)
 bool	IOS_GuiListShown( idUserInterface *gui, const char *listName );
 bool	IOS_GuiFindLabel( idUserInterface *gui, const char *label, float *x, float *y );
 bool	IOS_GuiLabelRect( idUserInterface *gui, const char *label, float *x, float *y, float *w, float *h );

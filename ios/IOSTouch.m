@@ -910,6 +910,7 @@ static void IOSTouch_LogIcon(NSString* s)
 	UIButton*			joinButton;			// over the multiplayer games' list: JOIN, a game by its address
 	UIButton*			resumeButton;		// over a game in play: back to it
 	intptr_t			menuTextField;		// the menus' text field the keyboard came up for (0: none)
+	int					menuTextTaps;		// IOS_MenuTextTaps() as the overlay last saw it
 	CAShapeLayer*		cheatEmblem;	// CHEAT's pentagram, its points on the button's edge
 	CAShapeLayer*		cheatEmblemEdge;	// off: the pentagram's faint red edge
 	CAGradientLayer*	cheatGlow;		// on: the red glow inside the round, beating
@@ -1297,11 +1298,19 @@ static void IOSTouch_LogIcon(NSString* s)
 - (void)updateMenuButtons
 {
 	intptr_t field = IOS_MenuTextField();
+	int taps = IOS_MenuTextTaps();
 	if (field != menuTextField) {
 		menuTextField = field;
+		menuTextTaps = taps;
 		consoleKeys.toMenu = YES;
 		if (field) [consoleKeys becomeFirstResponder];
 		else [consoleKeys resignFirstResponder];
+	} else if (field && taps != menuTextTaps) {
+		// the field tapped again, keeping the focus (as it does after
+		// Enter): the keyboard back, if it went
+		menuTextTaps = taps;
+		consoleKeys.toMenu = YES;
+		if (!consoleKeys.isFirstResponder) [consoleKeys becomeFirstResponder];
 	}
 	// (the app's own menu has its RESUME)
 	resumeButton.hidden = !IOS_MenuOverGame() || IOSMenu_Showing();

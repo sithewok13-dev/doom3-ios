@@ -135,6 +135,7 @@ void	IOS_Connect( const char *address );	// join the game there (JOIN: Tailscale
 // another field); the multiplayer games' list showing (JOIN there); the
 // menu over a game in play, and back to it
 intptr_t IOS_MenuTextField( void );
+int		IOS_MenuTextTaps( void );		// taps on the menus' text fields so far (one more each)
 int		IOS_MenuServerList( void );
 int		IOS_MenuOverGame( void );
 void	IOS_ResumeGame( void );

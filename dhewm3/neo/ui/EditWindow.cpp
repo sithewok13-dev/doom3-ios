@@ -35,6 +35,9 @@ If you have questions concerning this license or the applicable additional terms
 #include "ui/SliderWindow.h"
 
 #include "ui/EditWindow.h"
+#ifdef D3_IOS
+#include "sys/ios/ios_input.h"
+#endif
 
 bool idEditWindow::ParseInternalVar( const char *_name, idParser *src ) {
 	if ( idStr::Icmp( _name, "maxchars" ) == 0) {
@@ -204,6 +207,14 @@ const char *idEditWindow::HandleEvent(const sysEvent_t *event, bool *updateVisua
 	if ( ( event->evType != SE_CHAR && event->evType != SE_KEY ) ) {
 		return ret;
 	}
+
+#ifdef D3_IOS
+	// iOS: a tap on the field (the click reaches it only inside it): the
+	// keyboard comes back for it, if it went while the field kept the focus
+	if ( event->evType == SE_KEY && event->evValue == K_MOUSE1 && event->evValue2 && !readonly ) {
+		IOS_EditClicked();
+	}
+#endif
 
 	idStr::Copynz( buffer, text.c_str(), sizeof( buffer ) );
 	int key = event->evValue;

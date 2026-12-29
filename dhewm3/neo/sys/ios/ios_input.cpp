@@ -232,6 +232,18 @@ void IOS_Connect( const char *address ) {
 	}
 }
 
+// taps on a menu's text field: the overlay brings the keyboard back on one
+// (the field keeps the focus after Enter, so its focus doesn't change)
+static int menuTextTaps;
+
+void IOS_EditClicked( void ) {
+	menuTextTaps++;
+}
+
+int IOS_MenuTextTaps( void ) {
+	return menuTextTaps;
+}
+
 intptr_t IOS_MenuTextField( void ) {
 	return (intptr_t)IOS_GuiTextField( sessLocal.guiActive );
 }
