@@ -58,10 +58,21 @@ int idImage::BitsForInternalFormat( int internalFormat ) const {
 		return 16;
 	case GL_RGB5_A1:
 		return 16;
+	// the OpenGL ES renderer's (draw_gles2: images keep their format's name)
+	case GL_RGBA:
+	case GL_RGB:
+		return 32;
+	case GL_LUMINANCE_ALPHA:
+		return 16;
+	case GL_LUMINANCE:
+	case GL_ALPHA:
+		return 8;
 	default:
-		common->Error( "R_BitsForInternalFormat: BAD FORMAT:%i", internalFormat );
+		// only for counting memory (listImages and the like): an Error
+		// here threw the game out of the level
+		common->Warning( "R_BitsForInternalFormat: BAD FORMAT:%i", internalFormat );
+		return 32;
 	}
-	return 0;
 }
 
 /*
